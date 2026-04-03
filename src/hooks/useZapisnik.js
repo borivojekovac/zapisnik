@@ -1,6 +1,6 @@
 /**
- * Safe accessor for the Stenograf IPC bridge.
- * Returns a Proxy that lazily resolves to window.stenograf (Electron) or
+ * Safe accessor for the Zapisnik IPC bridge.
+ * Returns a Proxy that lazily resolves to window.zapisnik (Electron) or
  * a no-op mock (plain browser). The Proxy defers the check to each method
  * call, so it works even when the module is evaluated before the preload
  * script has run contextBridge.exposeInMainWorld().
@@ -28,7 +28,7 @@ const mockApi = {
 };
 
 function resolve() {
-  return (typeof window !== 'undefined' && window.stenograf) || mockApi;
+  return (typeof window !== 'undefined' && window.zapisnik) || mockApi;
 }
 
 const proxy = new Proxy({}, {
@@ -37,6 +37,6 @@ const proxy = new Proxy({}, {
   },
 });
 
-export function getStenograf() {
+export function getZapisnik() {
   return proxy;
 }

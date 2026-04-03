@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const svgPath = path.join(root, 'stenograf-icon.svg');
+const svgPath = path.join(root, 'zapisnik-icon.svg');
 const buildDir = path.join(root, 'build');
 
 if (!fs.existsSync(buildDir)) fs.mkdirSync(buildDir, { recursive: true });

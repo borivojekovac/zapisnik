@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-contextBridge.exposeInMainWorld('stenograf', {
+contextBridge.exposeInMainWorld('zapisnik', {
   // File dialogs
   openFiles: (filters) => ipcRenderer.invoke('dialog:open-files', filters),
   saveAs: (sourcePath, suggestedName) => ipcRenderer.invoke('files:save-as', { sourcePath, suggestedName }),

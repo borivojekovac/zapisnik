@@ -1,8 +1,8 @@
-# Stenograf
+# Zapisnik
 
-**Automated media transcription and report generation pipeline powered by OpenAI Whisper and GPT-4o.**
+**Desktop app for automated media transcription and report generation, powered by OpenAI Whisper and GPT-4o.**
 
-Stenograf takes audio and video files, transcribes them into clean, structured text, and optionally generates polished reports — meeting minutes, executive briefings, or detailed narrative analyses. It is designed for Serbian language content with full support for Cyrillic and Latin script conversion, but can be configured for any language supported by Whisper.
+Zapisnik takes audio and video files, transcribes them into clean, structured text, and generates polished reports — meeting minutes, executive briefings, or detailed narrative analyses. Built as an Electron desktop application with a modern React UI, it also retains a fully functional CLI for headless/scripted workflows. Designed for Serbian language content with Cyrillic/Latin script conversion, but configurable for any Whisper-supported language.
 
 ---
 
@@ -12,24 +12,21 @@ Stenograf takes audio and video files, transcribes them into clean, structured t
 - [Prerequisites](#prerequisites)
 - [Project Structure](#project-structure)
 - [Installation](#installation)
+- [Development](#development)
+- [Building](#building)
 - [Configuration](#configuration)
-- [Usage](#usage)
-  - [Basic Transcription](#basic-transcription)
-  - [Processing a Specific File](#processing-a-specific-file)
-  - [Command-Line Options](#command-line-options)
+- [Usage — Desktop App](#usage--desktop-app)
+- [Usage — CLI](#usage--cli)
 - [Pipeline Architecture](#pipeline-architecture)
   - [Stage 1 — Audio Preparation](#stage-1--audio-preparation)
   - [Stage 2 — Transcription](#stage-2--transcription)
   - [Stage 3 — Cleanup](#stage-3--cleanup)
   - [Stage 4 — Formatting](#stage-4--formatting)
-- [Output Files](#output-files)
-- [Transcribe and Report Skill](#transcribe-and-report-skill)
-  - [Overview](#overview)
+- [Report Generation](#report-generation)
   - [Report Types](#report-types)
   - [Detail Levels](#detail-levels)
-  - [Large Document Strategy](#large-document-strategy)
-  - [Skill Utility Scripts](#skill-utility-scripts)
-  - [Skill Workflow](#skill-workflow)
+  - [Multi-Phase Generation Pipeline](#multi-phase-generation-pipeline)
+- [Output Files](#output-files)
 - [Configuration Reference](#configuration-reference)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
@@ -38,15 +35,18 @@ Stenograf takes audio and video files, transcribes them into clean, structured t
 
 ## Features
 
+- **Desktop application** — Electron-based GUI with drag-and-drop file input, real-time progress tracking, and integrated report generation
 - **Multi-format input** — accepts all common audio and video formats (MP4, MKV, AVI, MOV, MP3, WAV, FLAC, OGG, AAC, and more)
 - **Automatic audio extraction** — uses FFmpeg to extract and normalize audio from video files
 - **Chunked transcription** — splits large files into overlapping chunks to stay within Whisper's 25 MB limit, then seamlessly merges results
 - **LLM-powered cleanup** — corrects speech-to-text errors using GPT-4o while preserving the speaker's original words and style
 - **Structured formatting** — converts raw transcripts into well-organized Markdown with headings, paragraphs, and emphasis
+- **Report generation** — produces meeting minutes, executive briefings, or comprehensive narrative reports with configurable detail levels
+- **Multi-phase report pipeline** — for long transcripts, generates a structured outline first, then writes each section independently with context awareness for reliably long, detailed output
 - **Script conversion** — bidirectional Serbian Cyrillic ↔ Latin transliteration
-- **Bulk processing** — drop multiple files into `./input/` and process them all in one run
-- **Report generation** — an AI skill that produces meeting minutes, executive briefings, or detailed narrative reports from transcripts
-- **Zero external Node.js dependencies** — the entire project runs on Node.js built-in modules and the OpenAI REST API
+- **Bulk processing** — process multiple files in one run
+- **CLI mode** — headless operation via `node main.js` for scripted/automated workflows
+- **Portable Windows build** — self-contained `.exe` with bundled FFmpeg, no installation required
 
 ---
 
@@ -56,26 +56,55 @@ Stenograf takes audio and video files, transcribes them into clean, structured t
 |-------------|---------|-------|
 | **Node.js** | ≥ 18.0.0 | Required for native `fetch` and `FormData` support |
 | **FFmpeg + FFprobe** | Any modern build | Bundled in `./third-party/ffmpeg/` or provide your own path |
-| **OpenAI API key** | — | Whisper (transcription) + GPT-4o (cleanup and formatting) |
+| **OpenAI API key** | — | Whisper (transcription) + GPT-4o (cleanup, formatting, reports) |
 
 ---
 
 ## Project Structure
 
 ```
-stenograf/
-├── main.js                        # CLI entry point — parses args, loads config, runs pipeline
+zapisnik/
+├── package.json                   # Dependencies, scripts, electron-builder config
+├── vite.config.js                 # Vite bundler configuration
+├── index.html                     # Vite entry HTML
+├── zapisnik.config.json          # Default pipeline configuration values
 ├── config.js                      # Configuration loader (file → env → CLI cascade)
-├── package.json                   # Project metadata (type: module, no dependencies)
-├── stenograf.config.json          # Default configuration values
+├── main.js                        # CLI entry point — parses args, runs pipeline
+├── zapisnik-icon.svg             # Source SVG icon
+│
+├── electron/                      # Electron main process
+│   ├── main.js                    #   App window, menu, lifecycle
+│   ├── preload.cjs                #   contextBridge API (window.zapisnik)
+│   └── ipc-handlers.js            #   IPC handlers (pipeline, reports, settings, dialogs)
+│
+├── src/                           # React renderer (Vite-bundled)
+│   ├── main.jsx                   #   React entry point
+│   ├── App.jsx                    #   Root component with screen routing
+│   ├── theme.js                   #   MUI theme configuration
+│   ├── hooks/
+│   │   └── useZapisnik.js        #   Safe API accessor (mock when outside Electron)
+│   └── components/
+│       ├── Layout.jsx             #   App shell with settings button
+│       ├── HomeScreen.jsx         #   Drag-and-drop file input, language selector
+│       ├── DropZone.jsx           #   File drop area component
+│       ├── FileList.jsx           #   Selected files display
+│       ├── LanguageSelector.jsx   #   Whisper language picker
+│       ├── ProcessingScreen.jsx   #   Progress bar, ETA, per-file stage cards
+│       ├── ResultsScreen.jsx      #   Transcript preview, save, report generation
+│       ├── TranscriptPreview.jsx  #   Markdown preview component
+│       ├── ReportSetupPanel.jsx   #   Report type and detail level selection
+│       ├── ReportProgressPanel.jsx#   Report generation progress display
+│       ├── ReportResultCard.jsx   #   Generated report preview and save
+│       └── SettingsDialog.jsx     #   API key configuration (with env var detection)
 │
 ├── lib/                           # Core pipeline modules
 │   ├── pipeline.js                #   Orchestrates the full transcription workflow
 │   ├── ffmpeg.js                  #   FFmpeg/FFprobe wrapper (probe, convert, chunk)
 │   ├── openai-client.js           #   OpenAI API client (Whisper + Chat Completions)
-│   ├── transcriber.js             #   Transcription logic with chunking and overlap merge
+│   ├── transcriber.js             #   Transcription with chunking and overlap merge
 │   ├── cleanup-service.js         #   LLM-based transcription error correction
 │   ├── formatter-service.js       #   LLM-based Markdown structuring
+│   ├── report-service.js          #   Multi-phase report generation engine
 │   ├── script-converter.js        #   Serbian Cyrillic ↔ Latin transliteration
 │   └── logger.js                  #   Structured logger with levels and child contexts
 │
@@ -83,44 +112,43 @@ stenograf/
 │   ├── cleanup.md                 #   Prompt for transcription error correction
 │   └── format.md                  #   Prompt for Markdown formatting
 │
-├── input/                         # Drop media files here for bulk processing
-├── output/                        # Transcription results land here
+├── scripts/                       # Build and dev utility scripts
+│   ├── generate-icons.js          #   Generates .ico and .png from SVG source
+│   ├── patch-exe-icon.js          #   Patches built .exe with custom icon via rcedit
+│   └── wait-for-vite.js           #   Waits for Vite dev server before launching Electron
+│
+├── build/                         # Generated icons for Electron
+│   ├── icon.svg
+│   ├── icon.png
+│   └── icon.ico
+│
+├── input/                         # Drop media files here for CLI bulk processing
+├── output/                        # Transcription results
 ├── processing/                    # Temporary working directory (files in-flight)
-├── reports/                       # Generated reports (from the Skill)
+├── reports/                       # Generated reports
 │
 ├── third-party/
 │   └── ffmpeg/                    # Bundled FFmpeg and FFprobe binaries
 │
-└── .windsurf/skills/
-    └── transcribe-and-report/     # AI Skill for report generation
-        ├── SKILL.md               #   Skill definition and quick-start
-        ├── WORKFLOW.md            #   Step-by-step procedure
-        ├── REPORT-TEMPLATES.md    #   Three report type templates
-        ├── LARGE-DOCUMENT-STRATEGY.md  # Segmented generation for large transcripts
-        ├── scripts/               #   Automation scripts
-        │   ├── transcribe.ps1 / .sh
-        │   ├── concat-transcripts.ps1 / .sh
-        │   ├── estimate-detail-level.js
-        │   └── md-to-html.js
-        └── templates/             #   Report skeleton templates
-            ├── meeting-minutes.md
-            ├── executive-briefing.md
-            └── narrative-report.md
+├── dist/                          # Vite build output (renderer)
+└── dist-electron/                 # Electron-builder output
+    └── win-unpacked/              #   Portable Windows build
+        └── Zapisnik.exe
 ```
 
 ---
 
 ## Installation
 
-1. **Clone or extract** the repository:
+1. **Clone** the repository:
    ```bash
-   git clone <repository-url> stenograf
-   cd stenograf
+   git clone <repository-url> zapisnik
+   cd zapisnik
    ```
 
-2. **Verify Node.js** version:
+2. **Install dependencies**:
    ```bash
-   node --version   # must be ≥ 18.0.0
+   npm install
    ```
 
 3. **Set your OpenAI API key** (choose one method):
@@ -130,11 +158,11 @@ stenograf/
    export OPENAI_API_KEY="sk-..."          # Linux/Mac
    $env:OPENAI_API_KEY = "sk-..."          # Windows PowerShell
 
-   # Option B: Config file
-   # Edit stenograf.config.json and set "openaiApiKey": "sk-..."
+   # Option B: Via the Settings dialog in the desktop app
 
-   # Option C: CLI argument
-   node main.js --openaiApiKey "sk-..."
+   # Option C: Config file — edit zapisnik.config.json and set "openaiApiKey": "sk-..."
+
+   # Option D: CLI argument — node main.js --openaiApiKey "sk-..."
    ```
 
 4. **Verify FFmpeg** is available:
@@ -142,9 +170,73 @@ stenograf/
    ./third-party/ffmpeg/ffmpeg.exe -version    # Windows (bundled)
    ffmpeg -version                              # Linux/Mac (system-installed)
    ```
-   If FFmpeg is installed elsewhere, update `ffmpegPath` and `ffprobePath` in `stenograf.config.json`.
+   If FFmpeg is installed elsewhere, update `ffmpegPath` and `ffprobePath` in `zapisnik.config.json`.
 
-No `npm install` is required — the project has **zero npm dependencies**.
+---
+
+## Development
+
+The desktop app uses **Electron 41 + Vite 8 + React 19 + MUI v7**.
+
+Start the development environment (Vite dev server + Electron with hot reload):
+
+```bash
+npm run dev
+```
+
+This launches Vite on `http://localhost:5173` and opens the Electron window pointing to it. DevTools are opened automatically in dev mode.
+
+The original CLI pipeline still works independently:
+
+```bash
+npm start             # or: node main.js
+```
+
+### Key npm scripts
+
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Start Vite + Electron concurrently for development |
+| `npm start` | Run the CLI transcription pipeline |
+| `npm run build` | Full production build (icons → Vite → electron-builder → icon patch) |
+| `npm run build:renderer` | Vite production build only |
+| `npm run build:dir` | electron-builder portable directory build |
+| `npm run build:installer` | electron-builder NSIS installer build |
+| `npm run build:icons` | Generate .ico and .png from SVG source |
+| `npm run build:patch-icon` | Patch Zapisnik.exe icon and metadata via rcedit |
+| `npm run build:full` | Full build including NSIS installer |
+
+---
+
+## Building
+
+### Portable build (recommended for distribution)
+
+```bash
+npm run build
+```
+
+This produces a self-contained directory at `dist-electron/win-unpacked/` with `Zapisnik.exe`. The build:
+- Bundles the renderer (Vite build), Electron main process, and all `lib/` modules
+- Includes FFmpeg binaries as extra resources
+- Patches the `.exe` with the custom Zapisnik icon
+- Does **not** use asar packaging (required for FFmpeg binary access)
+- Creates a writable working directory alongside the exe for transcription I/O
+
+### NSIS installer
+
+```bash
+npm run build:full
+```
+
+Produces an installer `.exe` in `dist-electron/` that allows the user to choose an installation directory.
+
+### Dependencies
+
+| Category | Packages |
+|----------|----------|
+| **Runtime** | `react`, `react-dom`, `@mui/material`, `@emotion/react`, `@emotion/styled`, `@mui/icons-material`, `electron-store`, `react-markdown` |
+| **Dev** | `electron`, `electron-builder`, `vite`, `@vitejs/plugin-react`, `concurrently`, `sharp`, `png-to-ico`, `rcedit` |
 
 ---
 
@@ -153,24 +245,26 @@ No `npm install` is required — the project has **zero npm dependencies**.
 Configuration is loaded in a three-layer cascade, where each layer overrides the previous:
 
 ```
-stenograf.config.json  →  Environment variables  →  CLI arguments
+zapisnik.config.json  →  Environment variables  →  CLI arguments
 ```
+
+In the desktop app, the OpenAI API key can also be set via **Settings** (gear icon), which persists it in `electron-store`. The app also auto-detects the `OPENAI_API_KEY` environment variable.
 
 ### Configuration file
 
-All defaults live in `stenograf.config.json` in the project root. Edit this file to change persistent defaults.
+All defaults live in `zapisnik.config.json` in the project root. Edit this file to change persistent defaults.
 
 ### Environment variables
 
-Any config key can be overridden via an environment variable using the naming convention:
+Any config key can be overridden via an environment variable:
 
 ```
-STENOGRAF_<UPPER_SNAKE_CASE_KEY>
+ZAPISNIK_<UPPER_SNAKE_CASE_KEY>
 ```
 
 For example:
-- `logLevel` → `STENOGRAF_LOG_LEVEL`
-- `audioChunkDurationMinutes` → `STENOGRAF_AUDIO_CHUNK_DURATION_MINUTES`
+- `logLevel` → `ZAPISNIK_LOG_LEVEL`
+- `audioChunkDurationMinutes` → `ZAPISNIK_AUDIO_CHUNK_DURATION_MINUTES`
 
 The special variable `OPENAI_API_KEY` is also recognized directly.
 
@@ -184,7 +278,21 @@ node main.js --logLevel debug --targetScript latin
 
 ---
 
-## Usage
+## Usage — Desktop App
+
+1. **Launch** the app (`npm run dev` or `Zapisnik.exe`)
+2. **Add files** — drag and drop media files onto the home screen, or click to browse
+3. **Select language** — choose the spoken language for Whisper transcription
+4. **Start processing** — the pipeline runs through all four stages with real-time progress
+5. **Review results** — preview transcripts, save individual files or all at once
+6. **Generate report** — choose a report type and detail level, then generate
+7. **Save report** — download the Markdown and HTML report files
+
+The app copies input files to an internal working directory, protecting your originals.
+
+---
+
+## Usage — CLI
 
 ### Basic Transcription
 
@@ -198,8 +306,6 @@ The pipeline will process every supported media file in `./input/`, writing resu
 
 ### Processing a Specific File
 
-To process a single file from any location (it does not need to be in `./input/`):
-
 ```bash
 node main.js /path/to/recording.mp4
 ```
@@ -207,7 +313,7 @@ node main.js /path/to/recording.mp4
 ### Command-Line Options
 
 ```
-stenograf - Media file transcription utility
+zapisnik - Media file transcription utility
 
 Usage:
   node main.js [options] [input-file]
@@ -237,7 +343,7 @@ Examples:
 
 ## Pipeline Architecture
 
-When `node main.js` runs, the `Pipeline` class in `lib/pipeline.js` orchestrates four sequential stages for each input file:
+The `Pipeline` class in `lib/pipeline.js` orchestrates four sequential stages for each input file:
 
 ```
 ┌──────────────┐    ┌───────────────┐    ┌─────────────┐    ┌──────────────┐
@@ -251,6 +357,8 @@ Input: media file                                    Output: .txt (raw)
                                                              .txt (cleaned)
                                                              .md  (formatted)
 ```
+
+The pipeline emits `progress` events at the file, stage, and chunk level. In the desktop app, these drive the real-time progress bar and ETA display. Files are processed sequentially (one at a time) with a concurrency guard to prevent overlapping runs.
 
 ### Stage 1 — Audio Preparation
 
@@ -280,7 +388,6 @@ Uses the system prompt from `instructions/cleanup.md` to correct speech-to-text 
 - Corrects misheard words based on phonetic similarity and context
 - **Preserves the original text verbatim** — no rephrasing, no additions, no removals
 - Falls back to original text if the LLM call fails for any chunk
-- Writes incrementally to the output file
 
 ### Stage 4 — Formatting
 
@@ -294,11 +401,61 @@ Uses the system prompt from `instructions/format.md` to structure the cleaned tr
 - Applies bold emphasis on key terms
 - Converts spoken lists into bullet-point lists
 - **Does not alter any words** — formatting only
-- Strips any accidental code fences from the LLM output
+
+---
+
+## Report Generation
+
+**Module**: `lib/report-service.js`
+
+After transcription, the app can generate structured reports from transcripts. In the desktop UI, select a report type and detail level on the results screen. Reports are saved as both Markdown and HTML.
+
+### Report Types
+
+| Type | Best For | Key Sections |
+|------|----------|--------------|
+| **Meeting Minutes** | Meetings, calls, standups | Attendees, agenda, discussion details, decisions, action items, next steps |
+| **Executive Briefing** | Leadership summaries | Bottom line up front, key takeaways, context, insights, recommendations, risks |
+| **Narrative Report** | Lectures, interviews, workshops | Chronological coverage, thematic analysis, key quotes, conclusions, topic index |
+
+### Detail Levels
+
+The detail level can be selected in the UI or is auto-determined from transcript length:
+
+| Transcript Length | Duration (approx.) | Detail Level | Target Report Length | Outline Sections |
+|-------------------|---------------------|--------------|----------------------|------------------|
+| < 2,000 words | ~5 min | `brief` | 300–600 words | 3–5 |
+| 2,000–10,000 words | ~5–30 min | `standard` | 800–2,000 words | 5–8 |
+| 10,000–30,000 words | ~30–90 min | `detailed` | 2,000–5,000 words | 8–15 |
+| > 30,000 words | ~90+ min | `comprehensive` | 5,000–15,000 words | 12–20 |
+
+### Multi-Phase Generation Pipeline
+
+For long transcripts (>10K words) or when "detailed"/"comprehensive" is selected on transcripts ≥5K words, the report is generated using a **multi-phase pipeline** rather than a single LLM call:
+
+**Phase 1 — Structured Outline**: The full transcript is sent to GPT-4o, which produces a JSON outline with per-section headings, descriptions, transcript word ranges, and target word counts. The total target words are distributed proportionally across sections based on the detail level.
+
+**Phase 2 — Section-by-Section Generation**: Each outline section is generated independently with:
+- The full report outline (for big-picture context)
+- The relevant transcript excerpt (extracted by word range with overlap margins)
+- A rolling summary of all previously written sections (for continuity)
+- An explicit word count target for the section
+
+**Phase 3 — Assembly**: All sections are concatenated into the final document. The system logs a warning if the total output falls significantly below the detail level's minimum target.
+
+This approach reliably produces long, detailed reports because:
+- Each section focuses on one topic with its own word target
+- The outline ensures comprehensive coverage of the entire transcript
+- Rolling summaries prevent content repetition across sections
+- Even if individual sections undershoot their targets, many sections (12–20 for comprehensive) compound to substantial total length
+
+Progress events are emitted throughout (`Planning report structure...` → `Writing: [section heading]...` → `Assembling final report...`), driving the progress display in the UI.
 
 ---
 
 ## Output Files
+
+### Transcription output
 
 For each input file `<name>.mp4` (or any supported format), three files are created in `./output/`:
 
@@ -308,149 +465,20 @@ For each input file `<name>.mp4` (or any supported format), three files are crea
 | `<name> transcript.txt` | LLM-cleaned version with transcription errors corrected |
 | `<name> transcript.md` | Structured Markdown with headings, paragraphs, and formatting |
 
----
+### Report output
 
-## Transcribe and Report Skill
+Generated reports are saved in `./reports/`:
 
-The **transcribe-and-report** skill extends the base transcription pipeline with structured report generation. It is implemented as a Windsurf AI Skill located in `.windsurf/skills/transcribe-and-report/`.
-
-### Overview
-
-The skill provides a complete end-to-end workflow:
-
-1. **Transcribe** media files using the stenograf pipeline (`node main.js`)
-2. **Concatenate** multiple transcript files into a single combined transcript
-3. **Analyze** the combined transcript to determine detail level and segment count
-4. **Generate** a structured report in the chosen format
-5. **Convert** the Markdown report to HTML
-
-The skill can also work with **pre-existing transcripts**, skipping the transcription step entirely.
-
-### Report Types
-
-| Type | Best For | Key Sections |
-|------|----------|--------------|
-| **Meeting Minutes** | Meetings, calls, standups | Attendees, agenda items, discussion details, decisions, action items, next steps |
-| **Executive Briefing** | Leadership summaries, quick overviews | Bottom line up front, key takeaways, context, insights, recommendations, risks |
-| **Narrative Report** | Lectures, interviews, workshops, long recordings | Chronological coverage, thematic analysis, key quotes, conclusions, topic index |
-
-Templates are defined in `REPORT-TEMPLATES.md` with skeleton files in `templates/`.
-
-### Detail Levels
-
-The detail level is automatically determined from transcript length but can be overridden:
-
-| Transcript Length | Duration (approx.) | Detail Level | Report Length |
-|-------------------|---------------------|--------------|---------------|
-| < 2,000 words | ~5 min | `brief` | 300–600 words |
-| 2,000–10,000 words | ~5–30 min | `standard` | 800–2,000 words |
-| 10,000–30,000 words | ~30–90 min | `detailed` | 2,000–5,000 words |
-| > 30,000 words | ~90+ min | `comprehensive` | 5,000–15,000+ words |
-
-### Large Document Strategy
-
-For transcripts exceeding ~10,000 words, the report is generated using a **segmented approach** to ensure each section receives full LLM attention and avoids output truncation:
-
-1. **Outline** — create a structured outline from the full transcript
-2. **Segment** — divide the transcript into sections aligned with the outline
-3. **Generate** — produce each report section independently, with the outline as context
-4. **Assemble** — concatenate sections and review for coherence
-5. **Front matter** — generate the overview, key themes, and metadata last (with full report context)
-
-This strategy is documented in detail in `LARGE-DOCUMENT-STRATEGY.md`.
-
-### Skill Utility Scripts
-
-All scripts are located in `.windsurf/skills/transcribe-and-report/scripts/`:
-
-#### `transcribe.ps1` / `transcribe.sh`
-
-Copies media files to `./input/` and runs the transcription pipeline:
-
-```bash
-# Windows
-powershell -File .windsurf/skills/transcribe-and-report/scripts/transcribe.ps1 file1.mp4 file2.mp4
-
-# Linux/Mac
-bash .windsurf/skills/transcribe-and-report/scripts/transcribe.sh file1.mp4 file2.mp4
-```
-
-#### `concat-transcripts.ps1` / `concat-transcripts.sh`
-
-Finds cleaned transcript files in `./output/`, sorts them alphabetically, and concatenates them with section separators:
-
-```bash
-# Windows
-powershell -File .windsurf/skills/transcribe-and-report/scripts/concat-transcripts.ps1 -OutputFile ./reports/combined.txt
-
-# Linux/Mac
-bash .windsurf/skills/transcribe-and-report/scripts/concat-transcripts.sh ./reports/combined.txt
-```
-
-#### `estimate-detail-level.js`
-
-Analyzes a transcript file and recommends the appropriate detail level and segment count:
-
-```bash
-node .windsurf/skills/transcribe-and-report/scripts/estimate-detail-level.js ./reports/combined.txt
-```
-
-Output:
-```json
-{
-  "wordCount": 26862,
-  "estimatedDurationMinutes": 179,
-  "recommendedDetailLevel": "detailed",
-  "recommendedSegments": 4,
-  "recommendedReportWords": { "min": 2000, "max": 5000 }
-}
-```
-
-#### `md-to-html.js`
-
-Zero-dependency Markdown to HTML converter. Produces clean HTML with standard tags only (no CSS, no JavaScript):
-
-```bash
-node .windsurf/skills/transcribe-and-report/scripts/md-to-html.js ./reports/report.md ./reports/report.html
-```
-
-Supported Markdown features: headings, paragraphs, bold, italic, inline code, code blocks, blockquotes, ordered and unordered lists, tables, and links.
-
-### Skill Workflow
-
-The full workflow is documented in `WORKFLOW.md` and follows these steps:
-
-```
-Step 1: Validate inputs and determine parameters
-Step 2: Copy media files to ./input (sorted alphabetically)
-Step 3: Run transcription pipeline (node main.js)
-Step 4: Collect and concatenate transcripts
-Step 5: Determine report type and detail level
-Step 6: Generate report sections (segmented for large documents)
-Step 7: Assemble final Markdown report
-Step 8: Convert to HTML
-Step 9: Verify outputs
-```
-
-**Example — generating a report from existing transcripts:**
-
-```
-1. Place transcript files in ./output/
-2. Run concat script to merge them into ./reports/combined-transcript.txt
-3. Run estimate-detail-level.js to determine parameters
-4. Generate the report (via AI Skill)
-5. Convert to HTML with md-to-html.js
-6. Final outputs in ./reports/:
-   - combined-transcript.txt
-   - <session-name> report.md
-   - <session-name> report.html
-```
+| File | Description |
+|------|-------------|
+| `<name> report.md` | Markdown report |
+| `<name> report.html` | Self-contained HTML version |
 
 ---
 
 ## Configuration Reference
 
-All keys in `stenograf.config.json` with their defaults and descriptions:
+All keys in `zapisnik.config.json` with their defaults and descriptions:
 
 ### Directories
 
@@ -477,7 +505,7 @@ All keys in `stenograf.config.json` with their defaults and descriptions:
 |-----|---------|-------------|
 | `openaiApiKey` | `""` | OpenAI API key (prefer env var `OPENAI_API_KEY`) |
 | `openaiTranscriptionModel` | `whisper-1` | Model for audio transcription |
-| `openaiLlmModel` | `gpt-4o` | Model for cleanup and formatting |
+| `openaiLlmModel` | `gpt-4o` | Model for cleanup, formatting, and report generation |
 | `openaiMaxRetries` | `3` | Max retry attempts for failed API calls |
 | `openaiRetryDelayMs` | `2000` | Base delay between retries (exponential backoff) |
 | `openaiTimeoutMs` | `120000` (2 min) | Timeout per API request |
@@ -531,11 +559,11 @@ All keys in `stenograf.config.json` with their defaults and descriptions:
 
 ### "OpenAI API key is required"
 
-Set the key via one of the three methods described in [Installation](#installation). The env var `OPENAI_API_KEY` is the recommended approach.
+Set the key via the Settings dialog in the desktop app, or use one of the methods described in [Installation](#installation). The env var `OPENAI_API_KEY` is auto-detected by both the desktop app and CLI.
 
 ### Files remain in `./processing/`
 
-If transcription fails mid-pipeline, the source file stays in `./processing/` for inspection. Check the console output for error details, fix the issue, and move the file back to `./input/` to retry.
+If transcription fails mid-pipeline, the source file stays in `./processing/` for inspection. Check the console output or app logs for error details. In the desktop app, errors are displayed on the processing screen.
 
 ### Whisper returns garbled text or wrong language
 
@@ -547,11 +575,18 @@ If transcription fails mid-pipeline, the source file stays in `./processing/` fo
 
 - Audio is split into chunks of `audioChunkDurationMinutes` (default: 10 min). Each chunk requires a separate Whisper API call.
 - The cleanup and formatting stages also make multiple API calls per chunk.
-- Use `--logLevel debug` to monitor progress in detail.
+- The desktop app shows per-file progress and ETA estimates.
+- For CLI, use `--logLevel debug` to monitor progress in detail.
+
+### Report is shorter than expected
+
+- Select a higher detail level (Detailed or Comprehensive) in the report setup panel
+- For long transcripts, the multi-phase pipeline automatically activates and generates 12–20 sections
+- Check the app logs for `Report assembled` entries showing actual vs. target word counts
 
 ### FFmpeg not found
 
-Update `ffmpegPath` and `ffprobePath` in `stenograf.config.json` to point to your FFmpeg installation. On Linux/Mac, you can install via your package manager:
+Update `ffmpegPath` and `ffprobePath` in `zapisnik.config.json` to point to your FFmpeg installation. On Linux/Mac:
 
 ```bash
 # Ubuntu/Debian

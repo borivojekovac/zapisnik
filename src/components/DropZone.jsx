@@ -1,9 +1,9 @@
 import React, { useState, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 const SUPPORTED_EXTENSIONS = [
   '.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv', '.webm', '.m4v', '.mpg', '.mpeg',

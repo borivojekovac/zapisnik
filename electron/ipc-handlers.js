@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const store = new Store({
-  name: 'stenograf-settings',
+  name: 'zapisnik-settings',
   defaults: {
     apiKey: '',
     language: 'sr-cyrillic',
@@ -263,7 +263,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     const workDir = getWorkingDir();
     const ffmpegPaths = getFfmpegPaths();
 
-    // Load config from file — must chdir to app root first so Config finds stenograf.config.json
+    // Load config from file — must chdir to app root first so Config finds zapisnik.config.json
     const { Config } = await import(pathToFileURL(path.join(root, 'config.js')).href);
     const configInstance = new Config();
 
@@ -373,7 +373,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
   ipcMain.handle('app:get-env-key', async () => {
     const key = resolveEnvApiKey();
-    console.log('[Stenograf] OPENAI_API_KEY resolved:', !!key);
+    console.log('[Zapisnik] OPENAI_API_KEY resolved:', !!key);
     return !!key;
   });
 

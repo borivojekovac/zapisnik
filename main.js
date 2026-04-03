@@ -45,7 +45,7 @@ function parseArgs(argv) {
  */
 function printUsage() {
   const usage = `
-stenograf - Media file transcription utility
+zapisnik - Media file transcription utility
 
 Usage:
   node main.js [options] [input-file]
@@ -64,12 +64,12 @@ Options:
   --audioChunkDurationMinutes <n>  Audio chunk duration in minutes (default: 10)
   --audioChunkOverlapSeconds <n>   Audio chunk overlap in seconds (default: 30)
 
-  Any config key from stenograf.config.json can be overridden via:
+  Any config key from zapisnik.config.json can be overridden via:
     --<configKey> <value>
 
 Environment Variables:
   OPENAI_API_KEY              OpenAI API key
-  STENOGRAF_<KEY>             Override any config value (e.g. STENOGRAF_LOG_LEVEL=debug)
+  ZAPISNIK_<KEY>              Override any config value (e.g. ZAPISNIK_LOG_LEVEL=debug)
 
 Examples:
   node main.js                             Process all files in ./input

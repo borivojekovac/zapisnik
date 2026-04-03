@@ -3,14 +3,14 @@ import {
   Box, Typography, LinearProgress, Button, Card, CardContent,
   Stack, Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 import CancelIcon from '@mui/icons-material/Cancel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import ErrorIcon from '@mui/icons-material/Error';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 const STAGE_LABELS = {
   'audio-prep': 'Extracting audio',

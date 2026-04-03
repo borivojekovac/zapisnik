@@ -6,9 +6,9 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 export default function SettingsDialog({ open, onClose }) {
   const [apiKey, setApiKey] = useState('');

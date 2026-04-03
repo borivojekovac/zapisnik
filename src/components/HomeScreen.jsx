@@ -4,9 +4,9 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import DropZone from './DropZone.jsx';
 import FileList from './FileList.jsx';
 import LanguageSelector from './LanguageSelector.jsx';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 export default function HomeScreen({ selectedFiles, setSelectedFiles, language, setLanguage, onStart }) {
   const [apiKeyStatus, setApiKeyStatus] = useState({ ready: true, source: null });

@@ -1,14 +1,14 @@
 import fs from 'fs';
 import path from 'path';
 
-const CONFIG_FILE_NAME = 'stenograf.config.json';
+const CONFIG_FILE_NAME = 'zapisnik.config.json';
 
 /**
  * Maps config keys to environment variable names.
- * Convention: STENOGRAF_<UPPER_SNAKE_CASE>
+ * Convention: ZAPISNIK_<UPPER_SNAKE_CASE>
  */
 function configKeyToEnvVar(key) {
-  return 'STENOGRAF_' + key.replace(/([A-Z])/g, '_$1').toUpperCase();
+  return 'ZAPISNIK_' + key.replace(/([A-Z])/g, '_$1').toUpperCase();
 }
 
 /**

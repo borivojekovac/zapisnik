@@ -3,7 +3,7 @@ import {
   Box, Typography, Card, CardContent, CardActions, Button,
   Collapse, Divider,
 } from '@mui/material';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import SaveAltIcon from '@mui/icons-material/SaveAlt';
 import CodeIcon from '@mui/icons-material/Code';
@@ -12,7 +12,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import TranscriptPreview from './TranscriptPreview.jsx';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 const REPORT_TYPE_LABELS = {
   'meeting-minutes': 'Meeting Minutes',

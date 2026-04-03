@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Typography, Box, CircularProgress } from '@mui/material';
 import Markdown from 'react-markdown';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 export default function TranscriptPreview({ filePath }) {
   const [content, setContent] = useState(null);

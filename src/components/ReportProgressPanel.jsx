@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import {
   Box, Typography, LinearProgress, Button, Card, CardContent,
 } from '@mui/material';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 import CancelIcon from '@mui/icons-material/Cancel';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 const REPORT_TYPE_LABELS = {
   'meeting-minutes': 'Meeting Minutes',

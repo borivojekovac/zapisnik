@@ -3,13 +3,13 @@ import {
   Box, Typography, Card, CardContent, CardActionArea, Button,
   FormControl, InputLabel, Select, MenuItem, Chip, Stack,
 } from '@mui/material';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 import ArticleIcon from '@mui/icons-material/Article';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 const REPORT_TYPES = [
   {

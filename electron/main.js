@@ -16,7 +16,7 @@ function createWindow() {
     height: 700,
     minWidth: 600,
     minHeight: 500,
-    title: 'Stenograf',
+    title: 'Zapisnik',
     icon: path.join(isDev ? path.join(__dirname, '..') : app.getAppPath(), 'build', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

@@ -3,7 +3,7 @@ import {
   Box, Typography, Button, Card, CardContent, CardActions,
   Stack, Collapse, Divider,
 } from '@mui/material';
-import { getStenograf } from '../hooks/useStenograf.js';
+import { getZapisnik } from '../hooks/useZapisnik.js';
 import SaveAltIcon from '@mui/icons-material/SaveAlt';
 import FolderIcon from '@mui/icons-material/Folder';
 import AddIcon from '@mui/icons-material/Add';
@@ -16,7 +16,7 @@ import ReportSetupPanel from './ReportSetupPanel.jsx';
 import ReportProgressPanel from './ReportProgressPanel.jsx';
 import ReportResultCard from './ReportResultCard.jsx';
 
-const api = getStenograf();
+const api = getZapisnik();
 
 export default function ResultsScreen({ results, language, onNewTranscription, reportResult, setReportResult }) {
   const [expandedIndex, setExpandedIndex] = useState(null);
