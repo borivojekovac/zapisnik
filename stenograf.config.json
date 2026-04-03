@@ -1,0 +1,46 @@
+{
+  "inputDir": "./input",
+  "outputDir": "./output",
+  "processingDir": "./processing",
+  "tempDir": "./processing/temp",
+  "instructionsDir": "./instructions",
+
+  "ffmpegPath": "./third-party/ffmpeg/ffmpeg.exe",
+  "ffprobePath": "./third-party/ffmpeg/ffprobe.exe",
+
+  "logLevel": "info",
+
+  "openaiApiKey": "",
+  "openaiTranscriptionModel": "whisper-1",
+  "openaiLlmModel": "gpt-4o",
+  "openaiMaxRetries": 3,
+  "openaiRetryDelayMs": 2000,
+  "openaiTimeoutMs": 120000,
+
+  "transcriptionLanguage": "sr",
+  "targetScript": "cyrillic",
+
+  "audioChunkDurationMinutes": 10,
+  "audioChunkOverlapSeconds": 30,
+  "audioFormat": "mp3",
+  "audioBitrate": "64k",
+  "audioSampleRate": 16000,
+  "audioChannels": 1,
+
+  "whisperMaxFileSizeMb": 25,
+
+  "cleanupChunkTargetWords": 200,
+  "cleanupContextPreviousChunks": 1,
+  "cleanupLlmTemperature": 0.3,
+  "cleanupLlmMaxTokens": 4096,
+
+  "formatLlmTemperature": 0.3,
+  "formatLlmMaxTokens": 4096,
+  "formatChunkTargetWords": 1500,
+
+  "fileExtensionsVideo": [".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".mpg", ".mpeg"],
+  "fileExtensionsAudio": [".mp3", ".wav", ".ogg", ".flac", ".aac", ".wma", ".m4a", ".opus"],
+
+  "ffmpegExecTimeoutMs": 600000,
+  "ffprobeExecTimeoutMs": 30000
+}

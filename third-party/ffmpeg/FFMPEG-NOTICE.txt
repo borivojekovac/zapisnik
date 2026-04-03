@@ -1,0 +1,43 @@
+FFmpeg Notice
+=============
+
+This distribution includes FFmpeg executables (ffmpeg.exe, ffplay.exe, ffprobe.exe).
+
+Copyright Information
+---------------------
+FFmpeg is Copyright (c) 2000-2025 the FFmpeg developers.
+Website: https://ffmpeg.org
+
+License
+-------
+FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later.
+The full text of the LGPL 2.1 license is provided in the FFMPEG-LICENSE.txt file.
+
+For more information about FFmpeg licensing, visit:
+https://ffmpeg.org/legal.html
+
+Build Information
+-----------------
+Build Type: Windows static build
+Build Configuration: LGPL build (without --enable-gpl)
+
+Source Code Availability
+------------------------
+The complete source code for FFmpeg is available at:
+https://ffmpeg.org/download.html
+
+You can obtain the exact source code corresponding to these binaries from the
+official FFmpeg repository. FFmpeg source code is also available via Git:
+git clone https://git.ffmpeg.org/ffmpeg.git
+
+Compliance
+----------
+This software uses FFmpeg licensed under the LGPLv2.1.
+As per LGPL requirements, you are entitled to:
+- Obtain the source code
+- Modify and recompile the library
+- Link this software with your modified version
+
+Trademark
+---------
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.

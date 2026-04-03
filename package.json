@@ -1,0 +1,83 @@
+{
+  "name": "stenograf",
+  "version": "1.0.0",
+  "description": "Transcribes input media file(s)",
+  "license": "ISC",
+  "author": "borivojekovac@gmail.com",
+  "type": "module",
+  "main": "electron/main.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node main.js",
+    "dev": "concurrently -n vite,electron \"vite\" \"node scripts/wait-for-vite.js\"",
+    "build:renderer": "vite build",
+    "build:icons": "node scripts/generate-icons.js",
+    "build:dir": "electron-builder --win --dir",
+    "build:installer": "electron-builder --win",
+    "build:patch-icon": "node scripts/patch-exe-icon.js",
+    "build": "npm run build:icons && npm run build:renderer && npm run build:dir && npm run build:patch-icon",
+    "build:full": "npm run build:icons && npm run build:renderer && npm run build:installer",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "build": {
+    "appId": "com.stenograf.app",
+    "productName": "Stenograf",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "asar": false,
+    "files": [
+      "electron/**/*",
+      "lib/**/*",
+      "config.js",
+      "stenograf.config.json",
+      "instructions/**/*",
+      "dist/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "third-party/ffmpeg/",
+        "to": "ffmpeg",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "dir"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^7.3.9",
+    "@mui/material": "^7.3.9",
+    "electron-store": "^11.0.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-markdown": "^10.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.2.1",
+    "electron": "^41.1.1",
+    "electron-builder": "^26.8.1",
+    "png-to-ico": "^3.0.1",
+    "rcedit": "^5.0.2",
+    "sharp": "^0.34.5",
+    "vite": "^8.0.3"
+  }
+}

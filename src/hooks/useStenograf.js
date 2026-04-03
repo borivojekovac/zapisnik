@@ -1,0 +1,42 @@
+/**
+ * Safe accessor for the Stenograf IPC bridge.
+ * Returns a Proxy that lazily resolves to window.stenograf (Electron) or
+ * a no-op mock (plain browser). The Proxy defers the check to each method
+ * call, so it works even when the module is evaluated before the preload
+ * script has run contextBridge.exposeInMainWorld().
+ */
+
+const mockApi = {
+  openFiles: async () => [],
+  saveAs: async () => null,
+  saveAll: async () => null,
+  chooseSaveDir: async () => null,
+  probeFiles: async () => [],
+  startPipeline: async () => ({ error: 'Not running in Electron' }),
+  cancelPipeline: async () => ({}),
+  onProgress: () => () => {},
+  readFile: async () => '',
+  getSettings: async () => ({ apiKey: '', language: 'sr-cyrillic' }),
+  setSettings: async () => true,
+  hasEnvApiKey: async () => false,
+  getPathForFile: (file) => file.path || file.name,
+  estimateReport: async () => ({ wordCount: 0, durationMinutes: 0, detailLevel: 'standard', segments: 1, reportWordRange: { min: 800, max: 2000 } }),
+  generateReport: async () => ({ error: 'Not running in Electron' }),
+  cancelReport: async () => ({}),
+  onReportProgress: () => () => {},
+  saveAsWithFilter: async () => null,
+};
+
+function resolve() {
+  return (typeof window !== 'undefined' && window.stenograf) || mockApi;
+}
+
+const proxy = new Proxy({}, {
+  get(_target, prop) {
+    return resolve()[prop];
+  },
+});
+
+export function getStenograf() {
+  return proxy;
+}
