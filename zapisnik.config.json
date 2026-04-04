@@ -12,7 +12,7 @@
 
   "openaiApiKey": "",
   "openaiTranscriptionModel": "whisper-1",
-  "openaiLlmModel": "gpt-4o",
+  "openaiLlmModel": "gpt-5.4",
   "openaiMaxRetries": 3,
   "openaiRetryDelayMs": 2000,
   "openaiTimeoutMs": 120000,

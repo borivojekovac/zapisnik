@@ -14,6 +14,8 @@ const store = new Store({
     apiKey: '',
     language: 'sr-cyrillic',
     memories: [],
+    llmModel: 'gpt-5.4',
+    transcriptionModel: 'whisper-1',
   },
 });
 
@@ -267,6 +269,10 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       return { error: 'OpenAI API key is required. Set it in Settings or as OPENAI_API_KEY environment variable.' };
     }
 
+    // Get user-selected models from settings
+    const llmModel = store.get('llmModel', 'gpt-5.4');
+    const transcriptionModel = store.get('transcriptionModel', 'whisper-1');
+
     const root = getProjectRoot();
     const workDir = getWorkingDir();
     const ffmpegPaths = getFfmpegPaths();
@@ -280,6 +286,8 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
     configInstance.load({
       openaiApiKey: apiKey,
+      openaiLlmModel: llmModel,
+      openaiTranscriptionModel: transcriptionModel,
       transcriptionLanguage,
       targetScript,
       languageName,
@@ -367,6 +375,8 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     return {
       apiKey: store.get('apiKey', ''),
       language: store.get('language', 'sr-cyrillic'),
+      llmModel: store.get('llmModel', 'gpt-5.4'),
+      transcriptionModel: store.get('transcriptionModel', 'whisper-1'),
     };
   });
 
@@ -376,6 +386,12 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     }
     if (settings.language !== undefined) {
       store.set('language', settings.language);
+    }
+    if (settings.llmModel !== undefined) {
+      store.set('llmModel', settings.llmModel);
+    }
+    if (settings.transcriptionModel !== undefined) {
+      store.set('transcriptionModel', settings.transcriptionModel);
     }
     return true;
   });
@@ -477,10 +493,12 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       const { OpenAIClient } = await import(pathToFileURL(path.join(root, 'lib', 'openai-client.js')).href);
       const { ReportService } = await import(pathToFileURL(path.join(root, 'lib', 'report-service.js')).href);
 
+      const llmModel = store.get('llmModel', 'gpt-5.4');
+
       const openai = new OpenAIClient({
         apiKey,
         transcriptionModel: 'whisper-1',
-        llmModel: 'gpt-4o',
+        llmModel,
         maxRetries: 3,
         retryDelayMs: 2000,
         timeoutMs: 120000,
@@ -577,10 +595,12 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       const { OpenAIClient } = await import(pathToFileURL(path.join(root, 'lib', 'openai-client.js')).href);
       const { ReportService } = await import(pathToFileURL(path.join(root, 'lib', 'report-service.js')).href);
 
+      const llmModel = store.get('llmModel', 'gpt-5.4');
+
       const openai = new OpenAIClient({
         apiKey,
         transcriptionModel: 'whisper-1',
-        llmModel: 'gpt-4o',
+        llmModel,
         maxRetries: 3,
         retryDelayMs: 2000,
         timeoutMs: 120000,

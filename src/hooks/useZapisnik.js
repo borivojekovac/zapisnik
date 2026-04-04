@@ -16,7 +16,7 @@ const mockApi = {
   cancelPipeline: async () => ({}),
   onProgress: () => () => {},
   readFile: async () => '',
-  getSettings: async () => ({ apiKey: '', language: 'sr-cyrillic' }),
+  getSettings: async () => ({ apiKey: '', language: 'sr-cyrillic', llmModel: 'gpt-5.4', transcriptionModel: 'whisper-1' }),
   setSettings: async () => true,
   hasEnvApiKey: async () => false,
   getPathForFile: (file) => file.path || file.name,
