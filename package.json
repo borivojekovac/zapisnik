@@ -16,8 +16,7 @@
     "build:icons": "node scripts/generate-icons.js",
     "build:dir": "electron-builder --win --dir",
     "build:installer": "electron-builder --win",
-    "build:patch-icon": "node scripts/patch-exe-icon.js",
-    "build": "npm run build:icons && npm run build:renderer && npm run build:dir && npm run build:patch-icon",
+    "build": "npm run build:icons && npm run build:renderer && npm run build:dir",
     "build:full": "npm run build:icons && npm run build:renderer && npm run build:installer",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -55,6 +54,7 @@
       "icon": "build/icon.ico",
       "signAndEditExecutable": false
     },
+    "afterPack": "./scripts/after-pack.js",
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
