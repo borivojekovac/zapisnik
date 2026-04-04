@@ -24,6 +24,11 @@ const mockApi = {
   generateReport: async () => ({ error: 'Not running in Electron' }),
   cancelReport: async () => ({}),
   onReportProgress: () => () => {},
+  listMemories: async () => [],
+  addMemory: async (text, scope) => ({ id: `mock_${Date.now()}`, text, scope: scope || 'permanent', createdAt: new Date().toISOString() }),
+  updateMemory: async () => ({}),
+  removeMemory: async () => ({ success: true }),
+  refineReport: async () => ({ error: 'Not running in Electron' }),
   saveAsWithFilter: async () => null,
 };
 

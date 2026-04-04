@@ -13,6 +13,7 @@ const store = new Store({
   defaults: {
     apiKey: '',
     language: 'sr-cyrillic',
+    memories: [],
   },
 });
 
@@ -125,6 +126,9 @@ const LANGUAGE_NAMES = {
 };
 
 let reportAbortController = null;
+
+// In-memory store for report build contexts (for section-by-section refinement)
+const reportBuildContexts = new Map();
 
 export function registerIpcHandlers(ipcMain, getMainWindow) {
 
@@ -241,13 +245,17 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       }
     };
 
-    // Determine transcription language and target script from UI language choice
-    let transcriptionLanguage = 'sr';
-    let targetScript = 'cyrillic';
-    if (language === 'sr-latin') {
-      targetScript = 'latin';
-    } else if (language === 'sr-cyrillic') {
-      targetScript = 'cyrillic';
+    // Determine transcription language, target script, and human-readable name from UI language choice
+    let transcriptionLanguage, targetScript, languageName;
+    if (language === 'sr-cyrillic') {
+      transcriptionLanguage = 'sr'; targetScript = 'cyrillic'; languageName = 'Serbian';
+    } else if (language === 'sr-latin') {
+      transcriptionLanguage = 'sr'; targetScript = 'latin'; languageName = 'Serbian';
+    } else {
+      // For all non-Serbian languages: extract base ISO code, no script conversion
+      transcriptionLanguage = language.split('-')[0]; // 'en-gb' → 'en', 'pt-br' → 'pt'
+      targetScript = 'none';
+      languageName = LANGUAGE_NAMES[language] || language;
     }
 
     // Get API key: settings override > env var > registry
@@ -274,6 +282,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       openaiApiKey: apiKey,
       transcriptionLanguage,
       targetScript,
+      languageName,
       ffmpegPath: ffmpegPaths.ffmpegPath,
       ffprobePath: ffmpegPaths.ffprobePath,
     });
@@ -377,6 +386,40 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     return !!key;
   });
 
+  // --- Memory CRUD ---
+
+  ipcMain.handle('memory:list', async () => {
+    return store.get('memories', []);
+  });
+
+  ipcMain.handle('memory:add', async (_event, { text, scope }) => {
+    const memories = store.get('memories', []);
+    const entry = {
+      id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      text,
+      scope: scope || 'permanent',
+      createdAt: new Date().toISOString(),
+    };
+    memories.push(entry);
+    store.set('memories', memories);
+    return entry;
+  });
+
+  ipcMain.handle('memory:update', async (_event, { id, text }) => {
+    const memories = store.get('memories', []);
+    const idx = memories.findIndex((m) => m.id === id);
+    if (idx === -1) return { error: 'Memory not found' };
+    memories[idx].text = text;
+    store.set('memories', memories);
+    return memories[idx];
+  });
+
+  ipcMain.handle('memory:remove', async (_event, { id }) => {
+    const memories = store.get('memories', []);
+    store.set('memories', memories.filter((m) => m.id !== id));
+    return { success: true };
+  });
+
   // --- File Reading (for preview) ---
 
   ipcMain.handle('files:read', async (_event, filePath) => {
@@ -407,7 +450,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
   });
 
   ipcMain.handle('report:generate', async (_event, options) => {
-    const { transcriptPaths, reportType, detailLevel, language, sourceFileNames } = options;
+    const { transcriptPaths, reportType, detailLevel, language, sourceFileNames, instructions } = options;
     const win = getMainWindow();
     if (!win) return { error: 'No window available' };
 
@@ -457,11 +500,12 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
       const languageName = LANGUAGE_NAMES[language] || language || 'same as transcript';
 
-      const markdown = await service.generateReport(combined, {
+      const { markdown, buildContext } = await service.generateReport(combined, {
         reportType,
         detailLevel,
         language: languageName,
         sourceFiles: sourceFileNames || [],
+        instructions: instructions || [],
         onProgress: sendProgress,
         signal: reportAbortController.signal,
       });
@@ -483,6 +527,9 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
       const wordCount = markdown.split(/\s+/).filter(w => w.length > 0).length;
 
+      // Store build context for potential refinement
+      reportBuildContexts.set(mdPath, buildContext);
+
       reportAbortController = null;
       return { mdPath, htmlPath, wordCount, reportType };
     } catch (err) {
@@ -502,6 +549,96 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       reportAbortController.abort();
     }
     return { cancelled: true };
+  });
+
+  ipcMain.handle('report:refine', async (_event, { mdPath, htmlPath, corrections, saveToPermanent }) => {
+    const win = getMainWindow();
+    if (!win) return { error: 'No window available' };
+
+    const sendProgress = (event) => {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('report:progress', event);
+      }
+    };
+
+    const settingsKey = store.get('apiKey', '');
+    const envKey = resolveEnvApiKey();
+    const apiKey = settingsKey || envKey || '';
+    if (!apiKey) {
+      return { error: 'OpenAI API key is required.' };
+    }
+
+    const root = getProjectRoot();
+    const workDir = getWorkingDir();
+    const originalCwd = process.cwd();
+    process.chdir(workDir);
+
+    try {
+      const { OpenAIClient } = await import(pathToFileURL(path.join(root, 'lib', 'openai-client.js')).href);
+      const { ReportService } = await import(pathToFileURL(path.join(root, 'lib', 'report-service.js')).href);
+
+      const openai = new OpenAIClient({
+        apiKey,
+        transcriptionModel: 'whisper-1',
+        llmModel: 'gpt-4o',
+        maxRetries: 3,
+        retryDelayMs: 2000,
+        timeoutMs: 120000,
+      });
+
+      const service = new ReportService({ openaiClient: openai });
+
+      const currentMarkdown = fs.readFileSync(mdPath, 'utf-8');
+      const buildContext = reportBuildContexts.get(mdPath) || null;
+
+      reportAbortController = new AbortController();
+
+      const result = await service.refineReport(
+        currentMarkdown,
+        corrections,
+        buildContext,
+        sendProgress,
+        reportAbortController.signal,
+      );
+
+      // Overwrite existing files
+      fs.writeFileSync(mdPath, result.markdown, 'utf-8');
+      const lang = buildContext?.language || 'sr';
+      const htmlLang = (lang.includes('Serbian') || lang.includes('sr')) ? 'sr' : 'en';
+      const htmlContent = service.toHtml(result.markdown, htmlLang);
+      fs.writeFileSync(htmlPath, htmlContent, 'utf-8');
+
+      // Update stored build context
+      reportBuildContexts.set(mdPath, result.buildContext);
+
+      const wordCount = result.markdown.split(/\s+/).filter(w => w.length > 0).length;
+
+      // Save corrections to permanent memory if requested
+      if (saveToPermanent && saveToPermanent.length > 0) {
+        const memories = store.get('memories', []);
+        for (const text of saveToPermanent) {
+          memories.push({
+            id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            text,
+            scope: 'permanent',
+            createdAt: new Date().toISOString(),
+          });
+        }
+        store.set('memories', memories);
+      }
+
+      reportAbortController = null;
+      return { mdPath, htmlPath, wordCount };
+    } catch (err) {
+      reportAbortController = null;
+      if (err.message === 'Report generation cancelled') {
+        sendProgress({ phase: 'cancelled', current: 0, total: 0, message: 'Cancelled' });
+        return { cancelled: true };
+      }
+      return { error: err.message };
+    } finally {
+      process.chdir(originalCwd);
+    }
   });
 
   // --- Save with format support ---

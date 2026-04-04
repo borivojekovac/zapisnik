@@ -27,8 +27,8 @@ Add structure and formatting to the transcript text to make it readable as a doc
    - Use `##` for major topic changes
    - Use `###` for subtopics
    - Keep headings concise (3-7 words)
-   - Write headings in the same language and script as the transcript
+   - Write headings in {LANGUAGE}, matching the language and script of the transcript
 
 5. **Output only the formatted Markdown** — no explanations, no code fences wrapping the entire output, no meta-commentary.
 
-6. Maintain the same script (Cyrillic or Latin) as the input.
+6. Maintain the same language and script as the input.

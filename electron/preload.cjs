@@ -39,6 +39,15 @@ contextBridge.exposeInMainWorld('zapisnik', {
     return () => ipcRenderer.removeListener('report:progress', handler);
   },
 
+  // Memory CRUD
+  listMemories: () => ipcRenderer.invoke('memory:list'),
+  addMemory: (text, scope) => ipcRenderer.invoke('memory:add', { text, scope }),
+  updateMemory: (id, text) => ipcRenderer.invoke('memory:update', { id, text }),
+  removeMemory: (id) => ipcRenderer.invoke('memory:remove', { id }),
+
+  // Report refinement
+  refineReport: (options) => ipcRenderer.invoke('report:refine', options),
+
   // Save with format filter (for report HTML/MD)
   saveAsWithFilter: (sourcePath, suggestedName, filterType) =>
     ipcRenderer.invoke('files:save-as-with-filter', { sourcePath, suggestedName, filterType }),

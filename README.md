@@ -26,6 +26,8 @@ Zapisnik takes audio and video files, transcribes them into clean, structured te
   - [Report Types](#report-types)
   - [Detail Levels](#detail-levels)
   - [Multi-Phase Generation Pipeline](#multi-phase-generation-pipeline)
+  - [Memory System](#memory-system)
+  - [Post-Generation Refinement](#post-generation-refinement)
 - [Output Files](#output-files)
 - [Configuration Reference](#configuration-reference)
 - [Troubleshooting](#troubleshooting)
@@ -43,6 +45,8 @@ Zapisnik takes audio and video files, transcribes them into clean, structured te
 - **Structured formatting** — converts raw transcripts into well-organized Markdown with headings, paragraphs, and emphasis
 - **Report generation** — produces meeting minutes, executive briefings, or comprehensive narrative reports with configurable detail levels
 - **Multi-phase report pipeline** — for long transcripts, generates a structured outline first, then writes each section independently with context awareness for reliably long, detailed output
+- **Memory system** — persistent and session-scoped correction instructions (names, terms, rules) that compound over time, improving report accuracy across sessions
+- **Post-generation refinement** — review reports and apply corrections via an LLM refinement pass; long reports are refined section-by-section to preserve length and detail
 - **Script conversion** — bidirectional Serbian Cyrillic ↔ Latin transliteration
 - **Bulk processing** — process multiple files in one run
 - **CLI mode** — headless operation via `node main.js` for scripted/automated workflows
@@ -450,6 +454,42 @@ This approach reliably produces long, detailed reports because:
 - Even if individual sections undershoot their targets, many sections (12–20 for comprehensive) compound to substantial total length
 
 Progress events are emitted throughout (`Planning report structure...` → `Writing: [section heading]...` → `Assembling final report...`), driving the progress display in the UI.
+
+### Memory System
+
+The **Memory** system provides persistent and session-scoped correction instructions that are injected into every LLM prompt during report generation. This addresses recurring STT errors — especially for proper nouns, organisation names, and domain-specific terminology in Serbian — and makes report accuracy compound over time.
+
+**Two scopes:**
+
+| Scope | Stored | Lifetime | Example |
+|-------|--------|----------|---------|
+| **Permanent** | `electron-store` (persisted to disk) | Across all sessions | `"Borivoje Kovač" is the correct spelling` |
+| **Session** | React state (in-memory) | Current transcription only | `Ignore side conversations about lunch` |
+
+**UI access points:**
+
+- **Memory Panel** (drawer) — opened from the toolbar brain icon; full CRUD for permanent and session instructions, with promote-to-permanent for session items
+- **Report Setup** — compact inline summary showing active instructions as checkboxes; uncheck to skip a permanent instruction for this run only (auto-reactivates next time); quick-add for session instructions
+- **Report Result** — "Refine" section where corrections can be saved to permanent memory
+
+Instructions are appended to the system prompt as an `IMPORTANT — CORRECTIONS AND INSTRUCTIONS FROM THE USER` block, ensuring the LLM applies them during outline planning and every section generation call.
+
+### Post-Generation Refinement
+
+After a report is generated, users can review the full report preview and add corrections via the **Refine** panel on the report result card:
+
+1. Add one or more correction instructions (free-form natural language)
+2. Optionally check "Save to permanent memory" per correction
+3. Click "Apply Corrections" to trigger an LLM refinement pass
+
+**Refinement strategy by report type:**
+
+| Original Generation | Refinement Approach |
+|---------------------|-------------------|
+| **Single-pass** (short reports, <2K words) | One LLM call on the full report + transcript + corrections |
+| **Segmented** (long reports, multi-phase) | Each section refined independently using stored build context (outline, section markdown, transcript excerpt), then re-assembled — preserves full length and detail |
+
+The build context (outline, individual sections, system prompt, transcript) is retained in main-process memory after generation, enabling section-by-section refinement without re-generating the outline. Progress events are emitted per-section during refinement, reusing the existing progress UI.
 
 ---
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Box, Typography, Card, CardContent, CardActionArea, Button,
+  Box, Typography, Card, CardActionArea, Button,
   FormControl, InputLabel, Select, MenuItem, Chip, Stack,
 } from '@mui/material';
 import { getZapisnik } from '../hooks/useZapisnik.js';
@@ -8,6 +8,7 @@ import ArticleIcon from '@mui/icons-material/Article';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PsychologyIcon from '@mui/icons-material/Psychology';
 
 const api = getZapisnik();
 
@@ -39,7 +40,7 @@ const DETAIL_LEVELS = [
   { value: 'comprehensive', label: 'Comprehensive', range: '5,000–15,000 words' },
 ];
 
-export default function ReportSetupPanel({ transcriptPaths, onGenerate }) {
+export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMemory, activeInstructions }) {
   const [selectedType, setSelectedType] = useState(null);
   const [detailLevel, setDetailLevel] = useState('');
   const [autoDetailLevel, setAutoDetailLevel] = useState('standard');
@@ -58,8 +59,10 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate }) {
 
   const handleGenerate = () => {
     if (!selectedType) return;
-    onGenerate({ reportType: selectedType, detailLevel: effectiveDetail });
+    onGenerate({ reportType: selectedType, detailLevel: effectiveDetail, instructions: activeInstructions || [] });
   };
+
+  const count = activeInstructions ? activeInstructions.length : 0;
 
   return (
     <Box>
@@ -112,6 +115,17 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate }) {
           );
         })}
       </Stack>
+
+      {/* Memory summary row */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, px: 0.5 }}>
+        <PsychologyIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+        <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+          {count > 0 ? `${count} instruction${count !== 1 ? 's' : ''} active` : 'No instructions'}
+        </Typography>
+        <Button size="small" variant="outlined" onClick={onOpenMemory} startIcon={<PsychologyIcon />}>
+          Edit Memory
+        </Button>
+      </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
         <FormControl size="small" sx={{ minWidth: 180 }}>

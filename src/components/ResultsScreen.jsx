@@ -18,7 +18,7 @@ import ReportResultCard from './ReportResultCard.jsx';
 
 const api = getZapisnik();
 
-export default function ResultsScreen({ results, language, onNewTranscription, reportResult, setReportResult }) {
+export default function ResultsScreen({ results, language, onNewTranscription, reportResult, setReportResult, onOpenMemory, activeInstructions }) {
   const [expandedIndex, setExpandedIndex] = useState(null);
   // Report section state: 'setup' | 'generating' | 'ready'
   const [reportState, setReportState] = useState(reportResult ? 'ready' : 'setup');
@@ -58,7 +58,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
     setExpandedIndex(expandedIndex === index ? null : index);
   };
 
-  const handleGenerate = useCallback(async ({ reportType, detailLevel }) => {
+  const handleGenerate = useCallback(async ({ reportType, detailLevel, instructions }) => {
     if (generatingRef.current) return;
     generatingRef.current = true;
     setReportState('generating');
@@ -70,6 +70,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
       detailLevel,
       language: language || 'sr-cyrillic',
       sourceFileNames,
+      instructions: instructions || [],
     });
 
     generatingRef.current = false;
@@ -157,7 +158,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
                 </CardActions>
                 <Collapse in={expandedIndex === index}>
                   <Divider />
-                  <Box sx={{ p: 2, maxHeight: 400, overflow: 'auto', bgcolor: 'grey.50' }}>
+                  <Box sx={{ p: 2, maxHeight: '70vh', overflow: 'auto', bgcolor: 'grey.50' }}>
                     <TranscriptPreview filePath={result.outputPath} />
                   </Box>
                 </Collapse>
@@ -176,6 +177,8 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
             <ReportSetupPanel
               transcriptPaths={transcriptPaths}
               onGenerate={handleGenerate}
+              onOpenMemory={onOpenMemory}
+              activeInstructions={activeInstructions}
             />
           )}
 
@@ -190,6 +193,9 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
             <ReportResultCard
               reportResult={reportResult}
               onGenerateDifferent={handleGenerateDifferent}
+              onReportUpdated={(updated) => setReportResult({ ...reportResult, ...updated })}
+              onOpenMemory={onOpenMemory}
+              activeInstructions={activeInstructions}
             />
           )}
         </Box>
