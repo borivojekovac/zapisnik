@@ -250,9 +250,9 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     // Determine transcription language, target script, and human-readable name from UI language choice
     let transcriptionLanguage, targetScript, languageName;
     if (language === 'sr-cyrillic') {
-      transcriptionLanguage = 'sr'; targetScript = 'cyrillic'; languageName = 'Serbian';
+      transcriptionLanguage = 'sr'; targetScript = 'cyrillic'; languageName = 'Serbian (Cyrillic script)';
     } else if (language === 'sr-latin') {
-      transcriptionLanguage = 'sr'; targetScript = 'latin'; languageName = 'Serbian';
+      transcriptionLanguage = 'sr'; targetScript = 'latin'; languageName = 'Serbian (Latin script)';
     } else {
       // For all non-Serbian languages: extract base ISO code, no script conversion
       transcriptionLanguage = language.split('-')[0]; // 'en-gb' → 'en', 'pt-br' → 'pt'
