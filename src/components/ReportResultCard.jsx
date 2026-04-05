@@ -13,16 +13,20 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import BuildIcon from '@mui/icons-material/Build';
 import TranscriptPreview from './TranscriptPreview.jsx';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
-const REPORT_TYPE_LABELS = {
-  'meeting-minutes': 'Meeting Minutes',
-  'executive-briefing': 'Executive Briefing',
-  'narrative-report': 'Narrative Report',
+// i18n: report type labels use t() keys, resolved at render time
+const REPORT_TYPE_LABEL_KEYS = {
+  'meeting-minutes': 'report.meetingMinutes',
+  'executive-briefing': 'report.executiveBriefing',
+  'narrative-report': 'report.narrativeReport',
 };
 
-export default function ReportResultCard({ reportResult, onGenerateDifferent, onReportUpdated, onOpenMemory, activeInstructions }) {
+export default function ReportResultCard({ reportResult, onGenerateDifferent, onReportUpdated, onOpenGuidebook, activeInstructions }) {
+  const { t } = useTranslation();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [refining, setRefining] = useState(false);
   const [refineProgress, setRefineProgress] = useState(null);
@@ -31,7 +35,7 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
   if (!reportResult) return null;
 
   const { mdPath, htmlPath, wordCount, reportType } = reportResult;
-  const label = REPORT_TYPE_LABELS[reportType] || 'Report';
+  const label = t(REPORT_TYPE_LABEL_KEYS[reportType] || 'report.generateTitle');
   const instructionCount = activeInstructions ? activeInstructions.length : 0;
 
   const handleSaveMd = async () => {
@@ -82,7 +86,7 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
               {label}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {wordCount ? `${wordCount.toLocaleString()} words` : ''}
+              {wordCount ? t('common.words', { count: wordCount.toLocaleString() }) : ''}
             </Typography>
           </Box>
         </Box>
@@ -93,16 +97,16 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
           startIcon={previewOpen ? <VisibilityOffIcon /> : <VisibilityIcon />}
           onClick={() => setPreviewOpen(!previewOpen)}
         >
-          {previewOpen ? 'Hide Preview' : 'Preview'}
+          {previewOpen ? t('results.hidePreview') : t('results.preview')}
         </Button>
         <Button size="small" startIcon={<SaveAltIcon />} onClick={handleSaveMd}>
-          Save Markdown
+          {t('reportResult.saveMarkdown')}
         </Button>
         <Button size="small" startIcon={<CodeIcon />} onClick={handleSaveHtml}>
-          Save HTML
+          {t('reportResult.saveHtml')}
         </Button>
-        <Button size="small" startIcon={<PsychologyIcon />} onClick={onOpenMemory}>
-          Edit Memory
+        <Button size="small" startIcon={<PsychologyIcon />} onClick={onOpenGuidebook}>
+          {t('report.editGuidebook')}
         </Button>
         <Button
           size="small"
@@ -111,7 +115,7 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
           disabled={instructionCount === 0 || refining}
           color="primary"
         >
-          {refining ? 'Applying...' : `Apply Memory (${instructionCount})`}
+          {refining ? t('reportResult.applying') : t('reportResult.applyGuidebook', { count: instructionCount })}
         </Button>
         <Button
           size="small"
@@ -119,7 +123,7 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
           onClick={onGenerateDifferent}
           sx={{ ml: 'auto' }}
         >
-          Different Report
+          {t('reportResult.differentReport')}
         </Button>
       </CardActions>
 
@@ -129,7 +133,7 @@ export default function ReportResultCard({ reportResult, onGenerateDifferent, on
           <Divider />
           <Box sx={{ px: 2, py: 1.5 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-              {refineProgress?.message || 'Refining report with memory instructions...'}
+              {refineProgress?.message || t('reportResult.refiningMessage')}
             </Typography>
             <LinearProgress
               variant={refineProgress?.total > 1 ? 'determinate' : 'indeterminate'}

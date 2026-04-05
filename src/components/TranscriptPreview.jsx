@@ -3,10 +3,13 @@ import { Typography, Box, CircularProgress } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getZapisnik } from '../hooks/useZapisnik.js';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
 export default function TranscriptPreview({ filePath }) {
+  const { t } = useTranslation();
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -20,7 +23,7 @@ export default function TranscriptPreview({ filePath }) {
       setContent(text);
       setLoading(false);
     }).catch(() => {
-      setContent('*Unable to load preview*');
+      setContent(t('preview.loadError'));
       setLoading(false);
     });
   }, [filePath]);
@@ -34,7 +37,7 @@ export default function TranscriptPreview({ filePath }) {
   }
 
   if (!content) {
-    return <Typography variant="body2" color="text.secondary">No content available</Typography>;
+    return <Typography variant="body2" color="text.secondary">{t('preview.noContent')}</Typography>;
   }
 
   return (

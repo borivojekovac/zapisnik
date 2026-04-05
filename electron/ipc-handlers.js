@@ -16,8 +16,62 @@ const store = new Store({
     memories: [],
     llmModel: 'gpt-5.4',
     transcriptionModel: 'whisper-1',
+    uiLocale: 'sr-Latn',
   },
 });
+
+// ── i18n: Cached UI locale for translating native Electron dialog strings ──
+// Updated via 'i18n:set-locale' IPC from renderer whenever user changes language.
+// Dialog handlers below read from this to show translated titles/filter names.
+let cachedUiLocale = store.get('uiLocale', 'sr-Latn');
+
+// i18n dialog strings per locale — used by native Electron dialogs (showOpenDialog, showSaveDialog).
+// When adding new dialogs, add their title/filter translations to all three locale objects
+// AND to the matching keys in src/i18n/locales/*.json for consistency.
+const DIALOG_STRINGS = {
+  'sr-Latn': {
+    selectMediaFiles: 'Izaberite medijske fajlove',
+    chooseSaveLocation: 'Izaberite lokaciju za čuvanje',
+    saveTranscript: 'Sačuvaj transkript',
+    saveReport: 'Sačuvaj izveštaj',
+    filterMedia: 'Medijski fajlovi',
+    filterVideo: 'Video fajlovi',
+    filterAudio: 'Audio fajlovi',
+    filterAll: 'Svi fajlovi',
+    filterMarkdown: 'Markdown',
+    filterHtml: 'HTML',
+  },
+  'sr-Cyrl': {
+    selectMediaFiles: 'Изаберите медијске фајлове',
+    chooseSaveLocation: 'Изаберите локацију за чување',
+    saveTranscript: 'Сачувај транскрипт',
+    saveReport: 'Сачувај извештај',
+    filterMedia: 'Медијски фајлови',
+    filterVideo: 'Видео фајлови',
+    filterAudio: 'Аудио фајлови',
+    filterAll: 'Сви фајлови',
+    filterMarkdown: 'Markdown',
+    filterHtml: 'HTML',
+  },
+  'en': {
+    selectMediaFiles: 'Select Media Files',
+    chooseSaveLocation: 'Choose Save Location',
+    saveTranscript: 'Save Transcript',
+    saveReport: 'Save Report',
+    filterMedia: 'Media Files',
+    filterVideo: 'Video Files',
+    filterAudio: 'Audio Files',
+    filterAll: 'All Files',
+    filterMarkdown: 'Markdown',
+    filterHtml: 'HTML',
+  },
+};
+
+/** Get translated dialog string for the current UI locale */
+function ds(key) {
+  const strings = DIALOG_STRINGS[cachedUiLocale] || DIALOG_STRINGS['sr-Latn'];
+  return strings[key] || DIALOG_STRINGS['sr-Latn'][key] || key;
+}
 
 // Resolve project root (where app code lives — read-only in production)
 function getProjectRoot() {
@@ -95,24 +149,27 @@ let activePipeline = null;
 let abortController = null;
 
 // Media file filters for open dialog
-const MEDIA_FILTERS = [
-  {
-    name: 'Media Files',
-    extensions: [
-      'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg',
-      'mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a', 'opus',
-    ],
-  },
-  {
-    name: 'Video Files',
-    extensions: ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg'],
-  },
-  {
-    name: 'Audio Files',
-    extensions: ['mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a', 'opus'],
-  },
-  { name: 'All Files', extensions: ['*'] },
-];
+// i18n: Media filters are now a function so they pick up the current UI locale each time.
+function getMediaFilters() {
+  return [
+    {
+      name: ds('filterMedia'),
+      extensions: [
+        'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg',
+        'mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a', 'opus',
+      ],
+    },
+    {
+      name: ds('filterVideo'),
+      extensions: ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg'],
+    },
+    {
+      name: ds('filterAudio'),
+      extensions: ['mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a', 'opus'],
+    },
+    { name: ds('filterAll'), extensions: ['*'] },
+  ];
+}
 
 // Map UI language codes to human-readable names for report generation prompts
 const LANGUAGE_NAMES = {
@@ -138,8 +195,8 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
   ipcMain.handle('dialog:open-files', async () => {
     const result = await dialog.showOpenDialog({
-      title: 'Select Media Files',
-      filters: MEDIA_FILTERS,
+      title: ds('selectMediaFiles'),
+      filters: getMediaFilters(),
       properties: ['openFile', 'multiSelections'],
     });
     if (result.canceled) return [];
@@ -148,7 +205,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
   ipcMain.handle('dialog:choose-dir', async () => {
     const result = await dialog.showOpenDialog({
-      title: 'Choose Save Location',
+      title: ds('chooseSaveLocation'),
       properties: ['openDirectory'],
     });
     if (result.canceled) return null;
@@ -157,11 +214,11 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
   ipcMain.handle('files:save-as', async (_event, { sourcePath, suggestedName }) => {
     const result = await dialog.showSaveDialog({
-      title: 'Save Transcript',
+      title: ds('saveTranscript'),
       defaultPath: suggestedName,
       filters: [
-        { name: 'Markdown', extensions: ['md'] },
-        { name: 'All Files', extensions: ['*'] },
+        { name: ds('filterMarkdown'), extensions: ['md'] },
+        { name: ds('filterAll'), extensions: ['*'] },
       ],
     });
     if (result.canceled) return null;
@@ -172,7 +229,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
   ipcMain.handle('files:save-all', async (_event, { files, targetDir }) => {
     if (!targetDir) {
       const result = await dialog.showOpenDialog({
-        title: 'Choose Save Location',
+        title: ds('chooseSaveLocation'),
         properties: ['openDirectory'],
       });
       if (result.canceled) return null;
@@ -377,6 +434,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
       language: store.get('language', 'sr-cyrillic'),
       llmModel: store.get('llmModel', 'gpt-5.4'),
       transcriptionModel: store.get('transcriptionModel', 'whisper-1'),
+      uiLocale: store.get('uiLocale', 'sr-Latn'),
     };
   });
 
@@ -393,6 +451,11 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     if (settings.transcriptionModel !== undefined) {
       store.set('transcriptionModel', settings.transcriptionModel);
     }
+    if (settings.uiLocale !== undefined) {
+      store.set('uiLocale', settings.uiLocale);
+      // i18n: Update cached locale so native dialogs use new language immediately
+      cachedUiLocale = settings.uiLocale;
+    }
     return true;
   });
 
@@ -402,7 +465,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     return !!key;
   });
 
-  // --- Memory CRUD ---
+  // --- Guidebook CRUD ---
 
   ipcMain.handle('memory:list', async () => {
     return store.get('memories', []);
@@ -424,7 +487,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
   ipcMain.handle('memory:update', async (_event, { id, text }) => {
     const memories = store.get('memories', []);
     const idx = memories.findIndex((m) => m.id === id);
-    if (idx === -1) return { error: 'Memory not found' };
+    if (idx === -1) return { error: 'Entry not found' };
     memories[idx].text = text;
     store.set('memories', memories);
     return memories[idx];
@@ -633,7 +696,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
 
       const wordCount = result.markdown.split(/\s+/).filter(w => w.length > 0).length;
 
-      // Save corrections to permanent memory if requested
+      // Save corrections to permanent guidebook if requested
       if (saveToPermanent && saveToPermanent.length > 0) {
         const memories = store.get('memories', []);
         for (const text of saveToPermanent) {
@@ -666,14 +729,14 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
   ipcMain.handle('files:save-as-with-filter', async (_event, { sourcePath, suggestedName, filterType }) => {
     const filters = [];
     if (filterType === 'html') {
-      filters.push({ name: 'HTML', extensions: ['html'] });
+      filters.push({ name: ds('filterHtml'), extensions: ['html'] });
     } else if (filterType === 'markdown') {
-      filters.push({ name: 'Markdown', extensions: ['md'] });
+      filters.push({ name: ds('filterMarkdown'), extensions: ['md'] });
     }
-    filters.push({ name: 'All Files', extensions: ['*'] });
+    filters.push({ name: ds('filterAll'), extensions: ['*'] });
 
     const result = await dialog.showSaveDialog({
-      title: 'Save Report',
+      title: ds('saveReport'),
       defaultPath: suggestedName,
       filters,
     });

@@ -9,26 +9,32 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import ErrorIcon from '@mui/icons-material/Error';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
-const STAGE_LABELS = {
-  'audio-prep': 'Extracting audio',
-  'transcription': 'Transcribing speech',
-  'cleanup': 'Improving quality',
-  'formatting': 'Formatting',
+// i18n: stage labels are now t() keys, resolved at render time inside StageIndicator
+const STAGE_LABEL_KEYS = {
+  'audio-prep': 'processing.stageAudioPrep',
+  'transcription': 'processing.stageTranscription',
+  'cleanup': 'processing.stageCleanup',
+  'formatting': 'processing.stageFormatting',
 };
 
 const STAGE_ORDER = ['audio-prep', 'transcription', 'cleanup', 'formatting'];
 
-function formatEta(seconds) {
-  if (!seconds || seconds <= 0) return 'Estimating...';
-  if (seconds < 60) return `~${Math.ceil(seconds)} seconds remaining`;
+// i18n: formatEta receives t() so it can produce translated time strings
+function formatEta(seconds, t) {
+  if (!seconds || seconds <= 0) return t('processing.estimating');
+  if (seconds < 60) return t('processing.secondsRemaining', { count: Math.ceil(seconds) });
   const m = Math.ceil(seconds / 60);
-  return `~${m} minute${m !== 1 ? 's' : ''} remaining`;
+  return m !== 1
+    ? t('processing.minutesRemainingPlural', { count: m })
+    : t('processing.minutesRemaining', { count: m });
 }
 
-function StageIndicator({ stage, currentStage, completedStages, stageProgress }) {
+function StageIndicator({ stage, currentStage, completedStages, stageProgress, t }) {
   const isCompleted = completedStages.has(stage);
   const isCurrent = stage === currentStage;
 
@@ -41,8 +47,8 @@ function StageIndicator({ stage, currentStage, completedStages, stageProgress })
     icon = <RadioButtonUncheckedIcon sx={{ color: 'grey.400', fontSize: 20 }} />;
   }
 
-  const label = STAGE_LABELS[stage] || stage;
-  const progress = isCurrent && stageProgress ? ` — chunk ${stageProgress.current} of ${stageProgress.total}` : '';
+  const label = t(STAGE_LABEL_KEYS[stage] || stage);
+  const progress = isCurrent && stageProgress ? t('processing.chunkProgress', { current: stageProgress.current, total: stageProgress.total }) : '';
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.3 }}>
@@ -59,6 +65,7 @@ function StageIndicator({ stage, currentStage, completedStages, stageProgress })
 }
 
 export default function ProcessingScreen({ files, language, onComplete, onCancel }) {
+  const { t } = useTranslation();
   const [overallProgress, setOverallProgress] = useState(0);
   const [eta, setEta] = useState(null);
   const [fileStates, setFileStates] = useState(() =>
@@ -196,7 +203,7 @@ export default function ProcessingScreen({ files, language, onComplete, onCancel
     <Box sx={{ maxWidth: 700, mx: 'auto', width: '100%' }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
-          Overall progress
+          {t('processing.overallProgress')}
         </Typography>
         <LinearProgress
           variant="determinate"
@@ -208,7 +215,7 @@ export default function ProcessingScreen({ files, language, onComplete, onCancel
             {Math.round(overallProgress)}%
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {formatEta(eta)}
+            {formatEta(eta, t)}
           </Typography>
         </Box>
       </Box>
@@ -227,7 +234,7 @@ export default function ProcessingScreen({ files, language, onComplete, onCancel
                 </Typography>
                 {fs.status === 'queued' && (
                   <Typography variant="body2" color="text.disabled" sx={{ ml: 'auto' }}>
-                    Queued
+                    {t('processing.queued')}
                   </Typography>
                 )}
               </Box>
@@ -240,6 +247,7 @@ export default function ProcessingScreen({ files, language, onComplete, onCancel
                       currentStage={fs.currentStage}
                       completedStages={fs.completedStages}
                       stageProgress={fs.currentStage === stage ? fs.stageProgress : null}
+                      t={t}
                     />
                   ))}
                 </Box>
@@ -261,20 +269,20 @@ export default function ProcessingScreen({ files, language, onComplete, onCancel
           startIcon={<CancelIcon />}
           onClick={() => setCancelDialogOpen(true)}
         >
-          Cancel
+          {t('processing.cancelButton')}
         </Button>
       </Box>
 
       <Dialog open={cancelDialogOpen} onClose={() => setCancelDialogOpen(false)}>
-        <DialogTitle>Cancel Transcription?</DialogTitle>
+        <DialogTitle>{t('processing.cancelTitle')}</DialogTitle>
         <DialogContent>
           <Typography>
-            This will stop the current transcription process. Any incomplete files will need to be processed again.
+            {t('processing.cancelMessage')}
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCancelDialogOpen(false)}>Continue Processing</Button>
-          <Button onClick={handleCancel} color="error" variant="contained">Cancel Transcription</Button>
+          <Button onClick={() => setCancelDialogOpen(false)}>{t('processing.continueButton')}</Button>
+          <Button onClick={handleCancel} color="error" variant="contained">{t('processing.cancelConfirm')}</Button>
         </DialogActions>
       </Dialog>
     </Box>

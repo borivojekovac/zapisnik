@@ -9,38 +9,43 @@ import SummarizeIcon from '@mui/icons-material/Summarize';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import PsychologyIcon from '@mui/icons-material/Psychology';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
+// i18n: report type labels/descriptions use t() keys, resolved at render time
 const REPORT_TYPES = [
   {
     id: 'meeting-minutes',
-    label: 'Meeting Minutes',
-    description: 'Decisions, action items, and accountability.',
+    labelKey: 'report.meetingMinutes',
+    descKey: 'report.meetingMinutesDesc',
     icon: ArticleIcon,
   },
   {
     id: 'executive-briefing',
-    label: 'Executive Briefing',
-    description: 'Key takeaways and recommendations.',
+    labelKey: 'report.executiveBriefing',
+    descKey: 'report.executiveBriefingDesc',
     icon: SummarizeIcon,
   },
   {
     id: 'narrative-report',
-    label: 'Narrative Report',
-    description: 'Comprehensive chronological coverage.',
+    labelKey: 'report.narrativeReport',
+    descKey: 'report.narrativeReportDesc',
     icon: MenuBookIcon,
   },
 ];
 
+// i18n: detail level labels use t() keys, resolved at render time
 const DETAIL_LEVELS = [
-  { value: 'brief', label: 'Brief', range: '300–600 words' },
-  { value: 'standard', label: 'Standard', range: '800–2,000 words' },
-  { value: 'detailed', label: 'Detailed', range: '2,000–5,000 words' },
-  { value: 'comprehensive', label: 'Comprehensive', range: '5,000–15,000 words' },
+  { value: 'brief', labelKey: 'report.detailBrief', range: '300–600' },
+  { value: 'standard', labelKey: 'report.detailStandard', range: '800–2,000' },
+  { value: 'detailed', labelKey: 'report.detailDetailed', range: '2,000–5,000' },
+  { value: 'comprehensive', labelKey: 'report.detailComprehensive', range: '5,000–15,000' },
 ];
 
-export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMemory, activeInstructions }) {
+export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenGuidebook, activeInstructions }) {
+  const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState(null);
   const [detailLevel, setDetailLevel] = useState('');
   const [autoDetailLevel, setAutoDetailLevel] = useState('standard');
@@ -69,11 +74,11 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMe
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
         <AutoAwesomeIcon sx={{ color: 'primary.main', fontSize: 22 }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          Generate Report
+          {t('report.generateTitle')}
         </Typography>
         {estimation && (
           <Chip
-            label={`~${estimation.wordCount.toLocaleString()} words transcript`}
+            label={t('report.wordsTranscript', { count: estimation.wordCount.toLocaleString() })}
             size="small"
             variant="outlined"
             sx={{ ml: 'auto' }}
@@ -82,7 +87,7 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMe
       </Box>
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Choose a report type to generate from your transcript.
+        {t('report.chooseType')}
       </Typography>
 
       <Stack direction="row" spacing={1.5} sx={{ mb: 2.5 }}>
@@ -104,10 +109,10 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMe
                 <Box sx={{ textAlign: 'center' }}>
                   <Icon sx={{ fontSize: 32, color: isSelected ? 'primary.main' : 'action.active', mb: 0.5 }} />
                   <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
-                    {rt.label}
+                    {t(rt.labelKey)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, lineHeight: 1.3 }}>
-                    {rt.description}
+                    {t(rt.descKey)}
                   </Typography>
                 </Box>
               </CardActionArea>
@@ -116,38 +121,40 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMe
         })}
       </Stack>
 
-      {/* Memory summary row */}
+      {/* Guidebook summary row */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, px: 0.5 }}>
         <PsychologyIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-          {count > 0 ? `${count} instruction${count !== 1 ? 's' : ''} active` : 'No instructions'}
+          {count > 0
+            ? (count !== 1 ? t('report.instructionsActivePlural', { count }) : t('report.instructionsActive', { count }))
+            : t('report.noInstructions')}
         </Typography>
-        <Button size="small" variant="outlined" onClick={onOpenMemory} startIcon={<PsychologyIcon />}>
-          Edit Memory
+        <Button size="small" variant="outlined" onClick={onOpenGuidebook} startIcon={<PsychologyIcon />}>
+          {t('report.editGuidebook')}
         </Button>
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
         <FormControl size="small" sx={{ minWidth: 180 }}>
-          <InputLabel shrink>Detail Level</InputLabel>
+          <InputLabel shrink>{t('report.detailLevel')}</InputLabel>
           <Select
             value={detailLevel}
-            label="Detail Level"
+            label={t('report.detailLevel')}
             onChange={(e) => setDetailLevel(e.target.value)}
             displayEmpty
             notched
             renderValue={(val) => {
-              if (!val) return `Auto (${autoDetailLevel})`;
+              if (!val) return t('report.detailAuto', { level: autoDetailLevel });
               const dl = DETAIL_LEVELS.find(d => d.value === val);
-              return dl ? dl.label : val;
+              return dl ? t(dl.labelKey) : val;
             }}
           >
             <MenuItem value="">
-              <em>Auto ({autoDetailLevel})</em>
+              <em>{t('report.detailAuto', { level: autoDetailLevel })}</em>
             </MenuItem>
             {DETAIL_LEVELS.map((dl) => (
               <MenuItem key={dl.value} value={dl.value}>
-                {dl.label} — {dl.range}
+                {t(dl.labelKey)} — {dl.range}
               </MenuItem>
             ))}
           </Select>
@@ -160,7 +167,7 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenMe
           startIcon={<AutoAwesomeIcon />}
           sx={{ ml: 'auto' }}
         >
-          Generate Report
+          {t('report.generateButton')}
         </Button>
       </Box>
     </Box>

@@ -5,25 +5,29 @@ import {
 import { getZapisnik } from '../hooks/useZapisnik.js';
 import CancelIcon from '@mui/icons-material/Cancel';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
-const REPORT_TYPE_LABELS = {
-  'meeting-minutes': 'Meeting Minutes',
-  'executive-briefing': 'Executive Briefing',
-  'narrative-report': 'Narrative Report',
+// i18n: report type labels use t() keys, resolved at render time
+const REPORT_TYPE_LABEL_KEYS = {
+  'meeting-minutes': 'report.meetingMinutes',
+  'executive-briefing': 'report.executiveBriefing',
+  'narrative-report': 'report.narrativeReport',
 };
 
 export default function ReportProgressPanel({ reportType, onCancel }) {
+  const { t } = useTranslation();
   const [progress, setProgress] = useState(0);
-  const [message, setMessage] = useState('Starting report generation...');
+  const [message, setMessage] = useState(null);
 
   useEffect(() => {
     const unsubscribe = api.onReportProgress((event) => {
       if (event.phase === 'cancelled') {
         return;
       }
-      setMessage(event.message || 'Generating...');
+      setMessage(event.message || t('reportProgress.generatingGeneric'));
       if (event.total > 0 && event.phase === 'section') {
         setProgress(Math.round((event.current / event.total) * 80) + 10);
       } else if (event.phase === 'outline') {
@@ -45,7 +49,7 @@ export default function ReportProgressPanel({ reportType, onCancel }) {
     if (onCancel) onCancel();
   };
 
-  const label = REPORT_TYPE_LABELS[reportType] || 'Report';
+  const label = t(REPORT_TYPE_LABEL_KEYS[reportType] || 'report.generateTitle');
 
   return (
     <Card variant="outlined">
@@ -53,7 +57,7 @@ export default function ReportProgressPanel({ reportType, onCancel }) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
           <AutoAwesomeIcon sx={{ color: 'primary.main', fontSize: 22 }} />
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-            Generating {label}...
+            {t('reportProgress.generating', { label })}
           </Typography>
         </Box>
 
@@ -65,7 +69,7 @@ export default function ReportProgressPanel({ reportType, onCancel }) {
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary">
-            {message}
+            {message || t('reportProgress.starting')}
           </Typography>
           <Button
             size="small"
@@ -73,7 +77,7 @@ export default function ReportProgressPanel({ reportType, onCancel }) {
             startIcon={<CancelIcon />}
             onClick={handleCancel}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
         </Box>
       </CardContent>

@@ -5,6 +5,8 @@ import AudioFileIcon from '@mui/icons-material/AudioFile';
 import VideoFileIcon from '@mui/icons-material/VideoFile';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -30,12 +32,13 @@ function FileIcon({ type }) {
 }
 
 export default function FileList({ files, onRemove }) {
+  const { t } = useTranslation();
   if (files.length === 0) return null;
 
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-        Selected files ({files.length})
+        {t('filelist.selectedFiles', { count: files.length })}
       </Typography>
       <Stack spacing={1}>
         {files.map((file, index) => (

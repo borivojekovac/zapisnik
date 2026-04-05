@@ -5,8 +5,9 @@ import HomeScreen from './components/HomeScreen.jsx';
 import ProcessingScreen from './components/ProcessingScreen.jsx';
 import ResultsScreen from './components/ResultsScreen.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
-import MemoryPanel from './components/MemoryPanel.jsx';
+import GuidebookPanel from './components/GuidebookPanel.jsx';
 import { getZapisnik } from './hooks/useZapisnik.js';
+import { useTranslation } from './i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
@@ -17,21 +18,29 @@ export default function App() {
   const [language, setLanguage] = useState('sr-cyrillic');
   const [results, setResults] = useState([]);
   const [reportResult, setReportResult] = useState(null);
-  const [memoryOpen, setMemoryOpen] = useState(false);
-  const [sessionMemories, setSessionMemories] = useState([]);
-  const [permanentMemories, setPermanentMemories] = useState([]);
-  const [disabledMemoryIds, setDisabledMemoryIds] = useState(new Set());
-  const [memoryVersion, setMemoryVersion] = useState(0);
+  const [guidebookOpen, setGuidebookOpen] = useState(false);
+  const [sessionEntries, setSessionEntries] = useState([]);
+  const [permanentEntries, setPermanentEntries] = useState([]);
+  const [disabledEntryIds, setDisabledEntryIds] = useState(new Set());
+  const [guidebookVersion, setGuidebookVersion] = useState(0);
 
-  // Reload permanent memories on mount and whenever the panel closes (version bumps)
+  // i18n: Load persisted UI locale on app start
+  const { setLocale } = useTranslation();
+  useEffect(() => {
+    api.getSettings().then((s) => {
+      if (s.uiLocale) setLocale(s.uiLocale);
+    }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reload permanent entries on mount and whenever the panel closes (version bumps)
   useEffect(() => {
     api.listMemories().then((list) => {
-      setPermanentMemories(list.filter(m => m.scope === 'permanent'));
+      setPermanentEntries(list.filter(m => m.scope === 'permanent'));
     }).catch(() => {});
-  }, [memoryVersion]);
+  }, [guidebookVersion]);
 
-  const handleToggleMemory = useCallback((id) => {
-    setDisabledMemoryIds(prev => {
+  const handleToggleEntry = useCallback((id) => {
+    setDisabledEntryIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -39,18 +48,18 @@ export default function App() {
     });
   }, []);
 
-  const handleMemoryClose = useCallback(() => {
-    setMemoryOpen(false);
-    setMemoryVersion(v => v + 1);
+  const handleGuidebookClose = useCallback(() => {
+    setGuidebookOpen(false);
+    setGuidebookVersion(v => v + 1);
   }, []);
 
   // Compute active instructions from permanent + session, minus disabled
   const activeInstructions = useMemo(() => {
-    const all = [...permanentMemories, ...sessionMemories];
-    return all.filter(m => !disabledMemoryIds.has(m.id)).map(m => m.text);
-  }, [permanentMemories, sessionMemories, disabledMemoryIds]);
+    const all = [...permanentEntries, ...sessionEntries];
+    return all.filter(m => !disabledEntryIds.has(m.id)).map(m => m.text);
+  }, [permanentEntries, sessionEntries, disabledEntryIds]);
 
-  const memoryCount = permanentMemories.length + sessionMemories.length;
+  const guidebookCount = permanentEntries.length + sessionEntries.length;
 
   const handleStartProcessing = useCallback(() => {
     setScreen('processing');
@@ -69,16 +78,16 @@ export default function App() {
     setSelectedFiles([]);
     setResults([]);
     setReportResult(null);
-    setSessionMemories([]);
-    setDisabledMemoryIds(new Set());
+    setSessionEntries([]);
+    setDisabledEntryIds(new Set());
     setScreen('home');
   }, []);
 
   return (
     <Layout
       onSettingsClick={() => setSettingsOpen(true)}
-      onMemoryClick={() => setMemoryOpen(true)}
-      memoryCount={memoryCount}
+      onGuidebookClick={() => setGuidebookOpen(true)}
+      guidebookCount={guidebookCount}
       screen={screen}
     >
       <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -106,7 +115,7 @@ export default function App() {
             onNewTranscription={handleNewTranscription}
             reportResult={reportResult}
             setReportResult={setReportResult}
-            onOpenMemory={() => setMemoryOpen(true)}
+            onOpenGuidebook={() => setGuidebookOpen(true)}
             activeInstructions={activeInstructions}
           />
         )}
@@ -115,13 +124,13 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
       />
-      <MemoryPanel
-        open={memoryOpen}
-        onClose={handleMemoryClose}
-        sessionMemories={sessionMemories}
-        onSessionMemoriesChange={setSessionMemories}
-        disabledMemoryIds={disabledMemoryIds}
-        onToggleMemory={handleToggleMemory}
+      <GuidebookPanel
+        open={guidebookOpen}
+        onClose={handleGuidebookClose}
+        sessionEntries={sessionEntries}
+        onSessionEntriesChange={setSessionEntries}
+        disabledEntryIds={disabledEntryIds}
+        onToggleEntry={handleToggleEntry}
       />
     </Layout>
   );

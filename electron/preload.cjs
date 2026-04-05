@@ -39,7 +39,7 @@ contextBridge.exposeInMainWorld('zapisnik', {
     return () => ipcRenderer.removeListener('report:progress', handler);
   },
 
-  // Memory CRUD
+  // Guidebook CRUD
   listMemories: () => ipcRenderer.invoke('memory:list'),
   addMemory: (text, scope) => ipcRenderer.invoke('memory:add', { text, scope }),
   updateMemory: (id, text) => ipcRenderer.invoke('memory:update', { id, text }),

@@ -1,5 +1,7 @@
 import React from 'react';
 import { FormControl, InputLabel, Select, MenuItem, ListSubheader } from '@mui/material';
+// i18n: only the form label is translated; language names stay in their original form
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const LANGUAGE_GROUPS = [
   {
@@ -60,12 +62,13 @@ const LANGUAGE_GROUPS = [
 ];
 
 export default function LanguageSelector({ value, onChange }) {
+  const { t } = useTranslation();
   return (
     <FormControl size="small" sx={{ minWidth: 220 }}>
-      <InputLabel>Language</InputLabel>
+      <InputLabel>{t('language.label')}</InputLabel>
       <Select
         value={value}
-        label="Language"
+        label={t('language.label')}
         onChange={(e) => onChange(e.target.value)}
         MenuProps={{ PaperProps: { sx: { maxHeight: 400 } } }}
       >

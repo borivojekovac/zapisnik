@@ -5,10 +5,13 @@ import DropZone from './DropZone.jsx';
 import FileList from './FileList.jsx';
 import LanguageSelector from './LanguageSelector.jsx';
 import { getZapisnik } from '../hooks/useZapisnik.js';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
 export default function HomeScreen({ selectedFiles, setSelectedFiles, language, setLanguage, onStart }) {
+  const { t } = useTranslation();
   const [apiKeyStatus, setApiKeyStatus] = useState({ ready: true, source: null });
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export default function HomeScreen({ selectedFiles, setSelectedFiles, language, 
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 700, mx: 'auto', width: '100%' }}>
       {!apiKeyStatus.ready && (
         <Alert severity="warning" sx={{ borderRadius: '6px' }}>
-          No OpenAI API key found. Set the OPENAI_API_KEY environment variable, or paste a key in Settings.
+          {t('home.apiKeyWarning')}
         </Alert>
       )}
 
@@ -68,7 +71,7 @@ export default function HomeScreen({ selectedFiles, setSelectedFiles, language, 
           onClick={onStart}
           sx={{ px: 4, py: 1.2 }}
         >
-          Start Transcription
+          {t('home.startButton')}
         </Button>
       </Box>
     </Box>

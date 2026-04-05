@@ -2,6 +2,8 @@ import React, { useState, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { getZapisnik } from '../hooks/useZapisnik.js';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
@@ -16,6 +18,7 @@ function isSupportedFile(name) {
 }
 
 export default function DropZone({ onFilesAdded }) {
+  const { t } = useTranslation();
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragOver = useCallback((e) => {
@@ -75,10 +78,10 @@ export default function DropZone({ onFilesAdded }) {
     >
       <CloudUploadIcon sx={{ fontSize: 48, color: isDragOver ? 'primary.main' : 'grey.500', mb: 1 }} />
       <Typography variant="h6" color={isDragOver ? 'primary.main' : 'text.secondary'}>
-        Drag & drop media files here
+        {t('dropzone.dragText')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        or click to browse
+        {t('dropzone.browseText')}
       </Typography>
     </Box>
   );

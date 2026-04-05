@@ -15,10 +15,13 @@ import TranscriptPreview from './TranscriptPreview.jsx';
 import ReportSetupPanel from './ReportSetupPanel.jsx';
 import ReportProgressPanel from './ReportProgressPanel.jsx';
 import ReportResultCard from './ReportResultCard.jsx';
+// i18n: all user-visible strings in this component use t()
+import { useTranslation } from '../i18n/I18nContext.jsx';
 
 const api = getZapisnik();
 
-export default function ResultsScreen({ results, language, onNewTranscription, reportResult, setReportResult, onOpenMemory, activeInstructions }) {
+export default function ResultsScreen({ results, language, onNewTranscription, reportResult, setReportResult, onOpenGuidebook, activeInstructions }) {
+  const { t } = useTranslation();
   const [expandedIndex, setExpandedIndex] = useState(null);
   // Report section state: 'setup' | 'generating' | 'ready'
   const [reportState, setReportState] = useState(reportResult ? 'ready' : 'setup');
@@ -105,8 +108,10 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
   return (
     <Box sx={{ maxWidth: 700, mx: 'auto', width: '100%', pb: 4 }}>
       <Typography variant="h6" sx={{ mb: 2 }}>
-        {successResults.length} file{successResults.length !== 1 ? 's' : ''} transcribed successfully
-        {errorResults.length > 0 && `, ${errorResults.length} failed`}
+        {successResults.length !== 1
+          ? t('results.successCountPlural', { count: successResults.length })
+          : t('results.successCount', { count: successResults.length })}
+        {errorResults.length > 0 && t('results.failedCount', { count: errorResults.length })}
       </Typography>
 
       {/* Transcript cards */}
@@ -132,7 +137,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
                     </Typography>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      {result.wordCount ? `${result.wordCount.toLocaleString()} words` : ''}
+                      {result.wordCount ? t('common.words', { count: result.wordCount.toLocaleString() }) : ''}
                     </Typography>
                   )}
                 </Box>
@@ -146,14 +151,14 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
                     startIcon={expandedIndex === index ? <VisibilityOffIcon /> : <VisibilityIcon />}
                     onClick={() => togglePreview(index)}
                   >
-                    {expandedIndex === index ? 'Hide Preview' : 'Preview'}
+                    {expandedIndex === index ? t('results.hidePreview') : t('results.preview')}
                   </Button>
                   <Button
                     size="small"
                     startIcon={<SaveAltIcon />}
                     onClick={() => handleSaveAs(result)}
                   >
-                    Save As...
+                    {t('results.saveAs')}
                   </Button>
                 </CardActions>
                 <Collapse in={expandedIndex === index}>
@@ -177,7 +182,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
             <ReportSetupPanel
               transcriptPaths={transcriptPaths}
               onGenerate={handleGenerate}
-              onOpenMemory={onOpenMemory}
+              onOpenGuidebook={onOpenGuidebook}
               activeInstructions={activeInstructions}
             />
           )}
@@ -194,7 +199,7 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
               reportResult={reportResult}
               onGenerateDifferent={handleGenerateDifferent}
               onReportUpdated={(updated) => setReportResult({ ...reportResult, ...updated })}
-              onOpenMemory={onOpenMemory}
+              onOpenGuidebook={onOpenGuidebook}
               activeInstructions={activeInstructions}
             />
           )}
@@ -208,14 +213,14 @@ export default function ResultsScreen({ results, language, onNewTranscription, r
           startIcon={<FolderIcon />}
           onClick={handleSaveAll}
         >
-          Save All
+          {t('results.saveAll')}
         </Button>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={onNewTranscription}
         >
-          New Transcription
+          {t('results.newTranscription')}
         </Button>
       </Box>
     </Box>
