@@ -60,9 +60,10 @@ Options:
   --logLevel <level>          Log level: debug, info, warn, error
   --transcriptionLanguage <l> Language code for transcription (default: sr)
   --targetScript <script>     Target script: cyrillic, latin, none (default: cyrillic)
-  --openaiLlmModel <model>    LLM model for cleanup/formatting (default: gpt-4o)
+  --openaiLlmModel <model>    LLM model for cleanup/formatting (default: gpt-5.5)
   --audioChunkDurationMinutes <n>  Audio chunk duration in minutes (default: 10)
   --audioChunkOverlapSeconds <n>   Audio chunk overlap in seconds (default: 30)
+  --audioChunkSafetyMarginSeconds <n>  Safety margin below model duration limit (default: 60)
 
   Any config key from zapisnik.config.json can be overridden via:
     --<configKey> <value>

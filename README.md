@@ -1,6 +1,6 @@
 # Zapisnik
 
-**Desktop app for automated media transcription and report generation, powered by OpenAI Whisper and GPT-4o.**
+**Desktop app for automated media transcription and report generation, powered by OpenAI Whisper and GPT-5.5.**
 
 Zapisnik takes audio and video files, transcribes them into clean, structured text, and generates polished reports — meeting minutes, executive briefings, or detailed narrative analyses. Built as an Electron desktop application with a modern React UI, it also retains a fully functional CLI for headless/scripted workflows. Designed for Serbian language content with Cyrillic/Latin script conversion, but configurable for any Whisper-supported language.
 
@@ -25,7 +25,7 @@ Zapisnik takes audio and video files, transcribes them into clean, structured te
 - [Report Generation](#report-generation)
   - [Report Types](#report-types)
   - [Detail Levels](#detail-levels)
-  - [Multi-Phase Generation Pipeline](#multi-phase-generation-pipeline)
+  - [Two-Pass Generation Pipeline](#two-pass-generation-pipeline)
   - [Memory System](#memory-system)
   - [Post-Generation Refinement](#post-generation-refinement)
 - [Output Files](#output-files)
@@ -41,12 +41,12 @@ Zapisnik takes audio and video files, transcribes them into clean, structured te
 - **Multi-format input** — accepts all common audio and video formats (MP4, MKV, AVI, MOV, MP3, WAV, FLAC, OGG, AAC, and more)
 - **Automatic audio extraction** — uses FFmpeg to extract and normalize audio from video files
 - **Chunked transcription** — splits large files into overlapping chunks to stay within Whisper's 25 MB limit, then seamlessly merges results
-- **LLM-powered cleanup** — corrects speech-to-text errors using GPT-4o while preserving the speaker's original words and style
+- **LLM-powered cleanup** — corrects speech-to-text errors using GPT-5.5 by default while preserving the speaker's original words and style
 - **Structured formatting** — converts raw transcripts into well-organized Markdown with headings, paragraphs, and emphasis
 - **Report generation** — produces meeting minutes, executive briefings, or comprehensive narrative reports with configurable detail levels
-- **Multi-phase report pipeline** — for long transcripts, generates a structured outline first, then writes each section independently with context awareness for reliably long, detailed output
+- **Two-pass report pipeline** — creates a concise report outline, then writes the final report from the outline and full transcript in one bounded pass
 - **Memory system** — persistent and session-scoped correction instructions (names, terms, rules) that compound over time, improving report accuracy across sessions
-- **Post-generation refinement** — review reports and apply corrections via an LLM refinement pass; long reports are refined section-by-section to preserve length and detail
+- **Post-generation refinement** — review reports and apply corrections via an LLM refinement pass using the stored outline and transcript context
 - **Script conversion** — bidirectional Serbian Cyrillic ↔ Latin transliteration
 - **Bulk processing** — process multiple files in one run
 - **CLI mode** — headless operation via `node main.js` for scripted/automated workflows
@@ -60,7 +60,7 @@ Zapisnik takes audio and video files, transcribes them into clean, structured te
 |-------------|---------|-------|
 | **Node.js** | ≥ 18.0.0 | Required for native `fetch` and `FormData` support |
 | **FFmpeg + FFprobe** | Any modern build | Bundled in `./third-party/ffmpeg/` or provide your own path |
-| **OpenAI API key** | — | Whisper (transcription) + GPT-4o (cleanup, formatting, reports) |
+| **OpenAI API key** | — | Whisper (transcription) + GPT-5.5 by default (cleanup, formatting, reports) |
 
 ---
 
@@ -108,7 +108,7 @@ zapisnik/
 │   ├── transcriber.js             #   Transcription with chunking and overlap merge
 │   ├── cleanup-service.js         #   LLM-based transcription error correction
 │   ├── formatter-service.js       #   LLM-based Markdown structuring
-│   ├── report-service.js          #   Multi-phase report generation engine
+│   ├── report-service.js          #   Two-pass report generation engine
 │   ├── script-converter.js        #   Serbian Cyrillic ↔ Latin transliteration
 │   └── logger.js                  #   Structured logger with levels and child contexts
 │
@@ -269,6 +269,7 @@ ZAPISNIK_<UPPER_SNAKE_CASE_KEY>
 For example:
 - `logLevel` → `ZAPISNIK_LOG_LEVEL`
 - `audioChunkDurationMinutes` → `ZAPISNIK_AUDIO_CHUNK_DURATION_MINUTES`
+- `transcriptionModelLimits` → `ZAPISNIK_TRANSCRIPTION_MODEL_LIMITS` (JSON object)
 
 The special variable `OPENAI_API_KEY` is also recognized directly.
 
@@ -332,9 +333,10 @@ Options:
   --logLevel <level>               debug | info | warn | error (default: info)
   --transcriptionLanguage <lang>   Language code for Whisper (default: sr)
   --targetScript <script>          cyrillic | latin | none (default: cyrillic)
-  --openaiLlmModel <model>         LLM model for cleanup/formatting (default: gpt-4o)
+  --openaiLlmModel <model>         LLM model for cleanup/formatting (default: gpt-5.5)
   --audioChunkDurationMinutes <n>  Chunk duration in minutes (default: 10)
   --audioChunkOverlapSeconds <n>   Chunk overlap in seconds (default: 30)
+  --audioChunkSafetyMarginSeconds <n>  Safety margin below model duration limit (default: 60)
 
 Examples:
   node main.js                              # Process all files in ./input
@@ -352,7 +354,7 @@ The `Pipeline` class in `lib/pipeline.js` orchestrates four sequential stages fo
 ```
 ┌──────────────┐    ┌───────────────┐    ┌─────────────┐    ┌──────────────┐
 │  1. Audio    │───▶│ 2. Transcribe │───▶│  3. Cleanup  │───▶│ 4. Format    │
-│  Preparation │    │   (Whisper)   │    │   (GPT-4o)   │    │   (GPT-4o)   │
+│  Preparation │    │   (Whisper)   │    │  GPT-5.5    │    │  GPT-5.5    │
 └──────────────┘    └───────────────┘    └─────────────┘    └──────────────┘
      FFmpeg              OpenAI             OpenAI              OpenAI
                        Whisper API        Chat API            Chat API
@@ -388,7 +390,7 @@ The pipeline emits `progress` events at the file, stage, and chunk level. In the
 Uses the system prompt from `instructions/cleanup.md` to correct speech-to-text errors:
 
 - Splits the raw transcript into chunks (~200 words each, at sentence boundaries)
-- Sends each chunk to GPT-4o with context from the previous chunk
+- Sends each chunk to the configured LLM model with context from the previous chunk
 - Corrects misheard words based on phonetic similarity and context
 - **Preserves the original text verbatim** — no rephrasing, no additions, no removals
 - Falls back to original text if the LLM call fails for any chunk
@@ -426,34 +428,24 @@ After transcription, the app can generate structured reports from transcripts. I
 
 The detail level can be selected in the UI or is auto-determined from transcript length:
 
-| Transcript Length | Duration (approx.) | Detail Level | Target Report Length | Outline Sections |
-|-------------------|---------------------|--------------|----------------------|------------------|
-| < 2,000 words | ~5 min | `brief` | 300–600 words | 3–5 |
-| 2,000–10,000 words | ~5–30 min | `standard` | 800–2,000 words | 5–8 |
-| 10,000–30,000 words | ~30–90 min | `detailed` | 2,000–5,000 words | 8–15 |
-| > 30,000 words | ~90+ min | `comprehensive` | 5,000–15,000 words | 12–20 |
+| Transcript Length | Duration (approx.) | Detail Level | Target Report Length |
+|-------------------|---------------------|--------------|----------------------|
+| < 2,000 words | ~5 min | `brief` | 300-600 words |
+| 2,000-10,000 words | ~5-30 min | `standard` | 800-2,000 words |
+| 10,000-30,000 words | ~30-90 min | `detailed` | 2,000-5,000 words |
+| > 30,000 words | ~90+ min | `comprehensive` | 4,000-8,000 words |
 
-### Multi-Phase Generation Pipeline
+### Two-Pass Generation Pipeline
 
-For long transcripts (>10K words) or when "detailed"/"comprehensive" is selected on transcripts ≥5K words, the report is generated using a **multi-phase pipeline** rather than a single LLM call:
+All report types use the same two-prompt pipeline. The report type is selected once, then the generator follows the centralized report-type configuration in `lib/report-service.js`.
 
-**Phase 1 — Structured Outline**: The full transcript is sent to GPT-4o, which produces a JSON outline with per-section headings, descriptions, transcript word ranges, and target word counts. The total target words are distributed proportionally across sections based on the detail level.
+**Pass 1 - Outline**: The model reads the transcript and creates a short JSON outline with the exact final section headings, topics, content descriptions, required elements, and expected level of detail. This pass does not write report prose.
 
-**Phase 2 — Section-by-Section Generation**: Each outline section is generated independently with:
-- The full report outline (for big-picture context)
-- The relevant transcript excerpt (extracted by word range with overlap margins)
-- A rolling summary of all previously written sections (for continuity)
-- An explicit word count target for the section
+**Pass 2 - Final Report**: The model receives the outline, metadata, active memory instructions, report-type rules, detail-level rules, and original transcript, then writes the complete final Markdown report in one response. The transcript remains the factual source of truth; the outline controls structure only.
 
-**Phase 3 — Assembly**: All sections are concatenated into the final document. The system logs a warning if the total output falls significantly below the detail level's minimum target.
+Output-token budgets are selected by detail level, so brief reports stay compact while comprehensive reports can use a larger one-pass response budget.
 
-This approach reliably produces long, detailed reports because:
-- Each section focuses on one topic with its own word target
-- The outline ensures comprehensive coverage of the entire transcript
-- Rolling summaries prevent content repetition across sections
-- Even if individual sections undershoot their targets, many sections (12–20 for comprehensive) compound to substantial total length
-
-Progress events are emitted throughout (`Planning report structure...` → `Writing: [section heading]...` → `Assembling final report...`), driving the progress display in the UI.
+Progress events are emitted as outline creation and final report writing, driving the progress display in the UI.
 
 ### Memory System
 
@@ -472,7 +464,7 @@ The **Memory** system provides persistent and session-scoped correction instruct
 - **Report Setup** — compact inline summary showing active instructions as checkboxes; uncheck to skip a permanent instruction for this run only (auto-reactivates next time); quick-add for session instructions
 - **Report Result** — "Refine" section where corrections can be saved to permanent memory
 
-Instructions are appended to the system prompt as an `IMPORTANT — CORRECTIONS AND INSTRUCTIONS FROM THE USER` block, ensuring the LLM applies them during outline planning and every section generation call.
+Instructions are appended to the system prompt as an `IMPORTANT - CORRECTIONS AND INSTRUCTIONS FROM THE USER` block, ensuring the LLM applies them during report generation and refinement.
 
 ### Post-Generation Refinement
 
@@ -482,14 +474,14 @@ After a report is generated, users can review the full report preview and add co
 2. Optionally check "Save to permanent memory" per correction
 3. Click "Apply Corrections" to trigger an LLM refinement pass
 
-**Refinement strategy by report type:**
+**Refinement strategy:**
 
 | Original Generation | Refinement Approach |
 |---------------------|-------------------|
-| **Single-pass** (short reports, <2K words) | One LLM call on the full report + transcript + corrections |
-| **Segmented** (long reports, multi-phase) | Each section refined independently using stored build context (outline, section markdown, transcript excerpt), then re-assembled — preserves full length and detail |
+| **Two-pass reports** | One LLM call on the full report + transcript + corrections, using the stored outline and build context |
+| **Fallback/full-report context** | One LLM call on the full report + transcript + corrections |
 
-The build context (outline, individual sections, system prompt, transcript) is retained in main-process memory after generation, enabling section-by-section refinement without re-generating the outline. Progress events are emitted per-section during refinement, reusing the existing progress UI.
+The build context (outline, system prompt, transcript, metadata, and detail level) is retained in main-process memory after generation, enabling refinement without re-running outline generation.
 
 ---
 
@@ -545,7 +537,7 @@ All keys in `zapisnik.config.json` with their defaults and descriptions:
 |-----|---------|-------------|
 | `openaiApiKey` | `""` | OpenAI API key (prefer env var `OPENAI_API_KEY`) |
 | `openaiTranscriptionModel` | `whisper-1` | Model for audio transcription |
-| `openaiLlmModel` | `gpt-4o` | Model for cleanup, formatting, and report generation |
+| `openaiLlmModel` | `gpt-5.5` | Model for cleanup, formatting, and report generation |
 | `openaiMaxRetries` | `3` | Max retry attempts for failed API calls |
 | `openaiRetryDelayMs` | `2000` | Base delay between retries (exponential backoff) |
 | `openaiTimeoutMs` | `120000` (2 min) | Timeout per API request |
@@ -554,9 +546,10 @@ All keys in `zapisnik.config.json` with their defaults and descriptions:
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `transcriptionLanguage` | `sr` | ISO 639-1 language code for Whisper |
+| `transcriptionLanguage` | `sr` | ISO 639-1 language code for transcription models that support language hints |
 | `targetScript` | `cyrillic` | Output script: `cyrillic`, `latin`, or `none` |
-| `whisperMaxFileSizeMb` | `25` | Whisper API file size limit |
+| `whisperMaxFileSizeMb` | `25` | Legacy Whisper file size limit retained for compatibility |
+| `transcriptionModelLimits` | See config file | Per-model transcription API size and duration limits. Defaults include `25 MB` for supported models and a `1400` second observed duration cap for GPT-4o transcription models. |
 
 ### Audio Processing
 
@@ -564,6 +557,7 @@ All keys in `zapisnik.config.json` with their defaults and descriptions:
 |-----|---------|-------------|
 | `audioChunkDurationMinutes` | `10` | Duration of each audio chunk when splitting |
 | `audioChunkOverlapSeconds` | `30` | Overlap between adjacent chunks for seamless merging |
+| `audioChunkSafetyMarginSeconds` | `60` | Margin subtracted from a selected model's max duration when clamping chunk size |
 | `audioFormat` | `mp3` | Output audio format |
 | `audioBitrate` | `64k` | Audio bitrate (lower = smaller files, sufficient for speech) |
 | `audioSampleRate` | `16000` | Sample rate in Hz (16 kHz is optimal for Whisper) |
@@ -585,6 +579,17 @@ All keys in `zapisnik.config.json` with their defaults and descriptions:
 | `formatChunkTargetWords` | `1500` | Target words per chunk for formatting passes |
 | `formatLlmTemperature` | `0.3` | LLM temperature for formatting |
 | `formatLlmMaxTokens` | `4096` | Max output tokens per formatting call |
+
+### Report Generation
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `reportOpenaiTimeoutMs` | `300000` (5 min) | Timeout per report-generation API request |
+| `reportLlmTemperature` | `0.4` | LLM temperature for final report writing |
+| `reportLlmMaxTokens` | `6000` | Fallback max output tokens for report calls |
+| `reportOutlineMaxTokens` | `3000` | Max output tokens for the outline pass |
+| `reportFinalMaxTokensByDetail` | object | Max output tokens for the final report pass by detail level |
+| `reportRefinementMaxTokens` | `6000` | Max output tokens per refinement call |
 
 ### File Extensions
 
@@ -613,7 +618,8 @@ If transcription fails mid-pipeline, the source file stays in `./processing/` fo
 
 ### Large files take very long
 
-- Audio is split into chunks of `audioChunkDurationMinutes` (default: 10 min). Each chunk requires a separate Whisper API call.
+- Audio is split when the converted file exceeds the selected transcription model's configured size or duration limit. Each chunk requires a separate transcription API call.
+- If a selected model has a duration limit, chunk duration is capped below that limit using `audioChunkSafetyMarginSeconds`.
 - The cleanup and formatting stages also make multiple API calls per chunk.
 - The desktop app shows per-file progress and ETA estimates.
 - For CLI, use `--logLevel debug` to monitor progress in detail.
@@ -621,8 +627,8 @@ If transcription fails mid-pipeline, the source file stays in `./processing/` fo
 ### Report is shorter than expected
 
 - Select a higher detail level (Detailed or Comprehensive) in the report setup panel
-- For long transcripts, the multi-phase pipeline automatically activates and generates 12–20 sections
-- Check the app logs for `Report assembled` entries showing actual vs. target word counts
+- For long transcripts, comprehensive reports use the largest configured one-pass final report token budget
+- Check the app logs for report word-count entries showing actual vs. target word counts
 
 ### FFmpeg not found
 

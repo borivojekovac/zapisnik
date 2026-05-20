@@ -39,6 +39,13 @@ function coerceValue(value, defaultValue) {
       return value.split(',').map(s => s.trim());
     }
   }
+  if (type === 'object') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return defaultValue;
+    }
+  }
   return value;
 }
 

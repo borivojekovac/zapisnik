@@ -28,12 +28,12 @@ export default function ReportProgressPanel({ reportType, onCancel }) {
         return;
       }
       setMessage(event.message || t('reportProgress.generatingGeneric'));
-      if (event.total > 0 && event.phase === 'section') {
-        setProgress(Math.round((event.current / event.total) * 80) + 10);
-      } else if (event.phase === 'outline') {
-        setProgress(5);
-      } else if (event.phase === 'assemble') {
-        setProgress(90);
+      if (event.phase === 'outline') {
+        setProgress(25);
+      } else if (event.phase === 'final') {
+        setProgress(70);
+      } else if (event.phase === 'refine') {
+        setProgress(70);
       } else if (event.phase === 'complete') {
         setProgress(100);
       }

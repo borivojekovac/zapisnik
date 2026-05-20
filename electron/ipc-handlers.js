@@ -14,7 +14,7 @@ const store = new Store({
     apiKey: '',
     language: 'sr-cyrillic',
     memories: [],
-    llmModel: 'gpt-5.4',
+    llmModel: 'gpt-5.5',
     transcriptionModel: 'whisper-1',
     uiLocale: 'sr-Latn',
   },
@@ -186,7 +186,7 @@ const LANGUAGE_NAMES = {
 
 let reportAbortController = null;
 
-// In-memory store for report build contexts (for section-by-section refinement)
+// In-memory store for report build contexts (for post-generation refinement)
 const reportBuildContexts = new Map();
 
 export function registerIpcHandlers(ipcMain, getMainWindow) {
@@ -327,7 +327,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     }
 
     // Get user-selected models from settings
-    const llmModel = store.get('llmModel', 'gpt-5.4');
+    const llmModel = store.get('llmModel', 'gpt-5.5');
     const transcriptionModel = store.get('transcriptionModel', 'whisper-1');
 
     const root = getProjectRoot();
@@ -432,7 +432,7 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     return {
       apiKey: store.get('apiKey', ''),
       language: store.get('language', 'sr-cyrillic'),
-      llmModel: store.get('llmModel', 'gpt-5.4'),
+      llmModel: store.get('llmModel', 'gpt-5.5'),
       transcriptionModel: store.get('transcriptionModel', 'whisper-1'),
       uiLocale: store.get('uiLocale', 'sr-Latn'),
     };
@@ -555,19 +555,35 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     try {
       const { OpenAIClient } = await import(pathToFileURL(path.join(root, 'lib', 'openai-client.js')).href);
       const { ReportService } = await import(pathToFileURL(path.join(root, 'lib', 'report-service.js')).href);
+      const { Config } = await import(pathToFileURL(path.join(root, 'config.js')).href);
 
-      const llmModel = store.get('llmModel', 'gpt-5.4');
+      const llmModel = store.get('llmModel', 'gpt-5.5');
+      const configInstance = new Config();
+      const configCwd = process.cwd();
+      process.chdir(root);
+      configInstance.load({ openaiLlmModel: llmModel });
+      process.chdir(configCwd);
+      const cfg = configInstance.getAll();
 
       const openai = new OpenAIClient({
         apiKey,
         transcriptionModel: 'whisper-1',
         llmModel,
-        maxRetries: 3,
-        retryDelayMs: 2000,
-        timeoutMs: 120000,
+        maxRetries: cfg.openaiMaxRetries,
+        retryDelayMs: cfg.openaiRetryDelayMs,
+        timeoutMs: cfg.reportOpenaiTimeoutMs ?? cfg.openaiTimeoutMs,
       });
 
-      const service = new ReportService({ openaiClient: openai });
+      const service = new ReportService({
+        openaiClient: openai,
+        config: {
+          temperature: cfg.reportLlmTemperature,
+          maxTokens: cfg.reportLlmMaxTokens,
+          outlineMaxTokens: cfg.reportOutlineMaxTokens,
+          finalMaxTokensByDetail: cfg.reportFinalMaxTokensByDetail,
+          refinementMaxTokens: cfg.reportRefinementMaxTokens,
+        },
+      });
 
       // Read and concatenate transcripts
       let combined = '';
@@ -657,19 +673,35 @@ export function registerIpcHandlers(ipcMain, getMainWindow) {
     try {
       const { OpenAIClient } = await import(pathToFileURL(path.join(root, 'lib', 'openai-client.js')).href);
       const { ReportService } = await import(pathToFileURL(path.join(root, 'lib', 'report-service.js')).href);
+      const { Config } = await import(pathToFileURL(path.join(root, 'config.js')).href);
 
-      const llmModel = store.get('llmModel', 'gpt-5.4');
+      const llmModel = store.get('llmModel', 'gpt-5.5');
+      const configInstance = new Config();
+      const configCwd = process.cwd();
+      process.chdir(root);
+      configInstance.load({ openaiLlmModel: llmModel });
+      process.chdir(configCwd);
+      const cfg = configInstance.getAll();
 
       const openai = new OpenAIClient({
         apiKey,
         transcriptionModel: 'whisper-1',
         llmModel,
-        maxRetries: 3,
-        retryDelayMs: 2000,
-        timeoutMs: 120000,
+        maxRetries: cfg.openaiMaxRetries,
+        retryDelayMs: cfg.openaiRetryDelayMs,
+        timeoutMs: cfg.reportOpenaiTimeoutMs ?? cfg.openaiTimeoutMs,
       });
 
-      const service = new ReportService({ openaiClient: openai });
+      const service = new ReportService({
+        openaiClient: openai,
+        config: {
+          temperature: cfg.reportLlmTemperature,
+          maxTokens: cfg.reportLlmMaxTokens,
+          outlineMaxTokens: cfg.reportOutlineMaxTokens,
+          finalMaxTokensByDetail: cfg.reportFinalMaxTokensByDetail,
+          refinementMaxTokens: cfg.reportRefinementMaxTokens,
+        },
+      });
 
       const currentMarkdown = fs.readFileSync(mdPath, 'utf-8');
       const buildContext = reportBuildContexts.get(mdPath) || null;

@@ -12,7 +12,7 @@
 
   "openaiApiKey": "",
   "openaiTranscriptionModel": "whisper-1",
-  "openaiLlmModel": "gpt-5.4",
+  "openaiLlmModel": "gpt-5.5",
   "openaiMaxRetries": 3,
   "openaiRetryDelayMs": 2000,
   "openaiTimeoutMs": 120000,
@@ -26,8 +26,15 @@
   "audioBitrate": "64k",
   "audioSampleRate": 16000,
   "audioChannels": 1,
+  "audioChunkSafetyMarginSeconds": 60,
 
   "whisperMaxFileSizeMb": 25,
+  "transcriptionModelLimits": {
+    "whisper-1": { "maxFileSizeMb": 25, "maxDurationSeconds": null },
+    "gpt-4o-transcribe": { "maxFileSizeMb": 25, "maxDurationSeconds": 1400 },
+    "gpt-4o-mini-transcribe": { "maxFileSizeMb": 25, "maxDurationSeconds": 1400 },
+    "gpt-4o-transcribe-diarize": { "maxFileSizeMb": 25, "maxDurationSeconds": 1400 }
+  },
 
   "cleanupChunkTargetWords": 200,
   "cleanupContextPreviousChunks": 1,
@@ -37,6 +44,18 @@
   "formatLlmTemperature": 0.3,
   "formatLlmMaxTokens": 4096,
   "formatChunkTargetWords": 1500,
+
+  "reportOpenaiTimeoutMs": 300000,
+  "reportLlmTemperature": 0.4,
+  "reportLlmMaxTokens": 6000,
+  "reportOutlineMaxTokens": 3000,
+  "reportFinalMaxTokensByDetail": {
+    "brief": 2500,
+    "standard": 6000,
+    "detailed": 12000,
+    "comprehensive": 24000
+  },
+  "reportRefinementMaxTokens": 6000,
 
   "fileExtensionsVideo": [".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".mpg", ".mpeg"],
   "fileExtensionsAudio": [".mp3", ".wav", ".ogg", ".flac", ".aac", ".wma", ".m4a", ".opus"],

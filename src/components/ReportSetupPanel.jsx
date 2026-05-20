@@ -38,10 +38,10 @@ const REPORT_TYPES = [
 
 // i18n: detail level labels use t() keys, resolved at render time
 const DETAIL_LEVELS = [
-  { value: 'brief', labelKey: 'report.detailBrief', range: '300–600' },
-  { value: 'standard', labelKey: 'report.detailStandard', range: '800–2,000' },
-  { value: 'detailed', labelKey: 'report.detailDetailed', range: '2,000–5,000' },
-  { value: 'comprehensive', labelKey: 'report.detailComprehensive', range: '5,000–15,000' },
+  { value: 'brief', labelKey: 'report.detailBrief', range: '300-600' },
+  { value: 'standard', labelKey: 'report.detailStandard', range: '800-2,000' },
+  { value: 'detailed', labelKey: 'report.detailDetailed', range: '2,000-5,000' },
+  { value: 'comprehensive', labelKey: 'report.detailComprehensive', range: '4,000-8,000' },
 ];
 
 export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenGuidebook, activeInstructions }) {
@@ -154,7 +154,7 @@ export default function ReportSetupPanel({ transcriptPaths, onGenerate, onOpenGu
             </MenuItem>
             {DETAIL_LEVELS.map((dl) => (
               <MenuItem key={dl.value} value={dl.value}>
-                {t(dl.labelKey)} — {dl.range}
+                {t(dl.labelKey)} - {dl.range}
               </MenuItem>
             ))}
           </Select>

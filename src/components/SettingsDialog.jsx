@@ -15,14 +15,15 @@ const api = getZapisnik();
 
 // i18n: Model labels and descriptions are technical/brand names — NOT translated.
 const LLM_MODELS = [
-  { value: 'gpt-5.4', label: 'GPT-5.4', description: 'Flagship — best intelligence' },
-  { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, strong' },
-  { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Cheapest GPT-5.4-class' },
-  { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Legacy — still available in API' },
-  { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Legacy — fast, affordable' },
-  { value: 'gpt-4.1-nano', label: 'GPT-4.1 Nano', description: 'Legacy — fastest' },
-  { value: 'gpt-4o', label: 'GPT-4o', description: 'Legacy — general-purpose' },
-  { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Legacy — cheapest' },
+  { value: 'gpt-5.5', label: 'GPT-5.5', description: 'Default - flagship intelligence' },
+  { value: 'gpt-5.4', label: 'GPT-5.4', description: 'Strong, lower cost than GPT-5.5' },
+  { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Faster, lower cost' },
+  { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Lowest cost GPT-5.4-class' },
+  { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Legacy - still available in API' },
+  { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Legacy - fast, affordable' },
+  { value: 'gpt-4.1-nano', label: 'GPT-4.1 Nano', description: 'Legacy - fastest' },
+  { value: 'gpt-4o', label: 'GPT-4o', description: 'Legacy - general-purpose' },
+  { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Legacy - cheapest' },
 ];
 
 // i18n: Transcription model labels are technical/brand names — NOT translated.
@@ -38,7 +39,7 @@ export default function SettingsDialog({ open, onClose }) {
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [hasEnvKey, setHasEnvKey] = useState(false);
-  const [llmModel, setLlmModel] = useState('gpt-5.4');
+  const [llmModel, setLlmModel] = useState('gpt-5.5');
   const [transcriptionModel, setTranscriptionModel] = useState('whisper-1');
   const [uiLocale, setUiLocale] = useState(locale);
   const [saving, setSaving] = useState(false);
@@ -51,7 +52,7 @@ export default function SettingsDialog({ open, onClose }) {
       ]).then(([settings, envKey]) => {
         setApiKey(settings.apiKey || '');
         setHasEnvKey(envKey);
-        setLlmModel(settings.llmModel || 'gpt-5.4');
+        setLlmModel(settings.llmModel || 'gpt-5.5');
         setTranscriptionModel(settings.transcriptionModel || 'whisper-1');
         setUiLocale(settings.uiLocale || 'sr-Latn');
       });

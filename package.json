@@ -18,7 +18,7 @@
     "build:installer": "electron-builder --win",
     "build": "npm run build:icons && npm run build:renderer && npm run build:dir",
     "build:full": "npm run build:icons && npm run build:renderer && npm run build:installer",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "build": {
     "appId": "com.zapisnik.app",
